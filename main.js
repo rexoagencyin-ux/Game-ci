@@ -577,6 +577,15 @@ function installGlobalCaptureHooks() {
   };
 }
 
+// Boot-phase timer helper: uses the native (non-virtual-clock) setTimeout when a
+// capture harness has stashed one, else the normal setTimeout. Returns the timer id
+// so it can be cleared. (Previously referenced but never defined — its absence threw
+// a ReferenceError inside boot(), freezing the preloader at 0%.)
+function nativeWaitBoot(fn, delay = 0) {
+  const timer = (typeof window !== "undefined" && window.__nativeSetTimeout) || setTimeout;
+  return timer(fn, delay);
+}
+
 function boot() {
   const flags = parseInitialUrlFlags(window.location.search);
 

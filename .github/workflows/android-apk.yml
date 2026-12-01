@@ -67,6 +67,11 @@ jobs:
           set -eux
           npx cap init "Pelican Campus Quest" "com.rajkandiya20.pelicanquest" --web-dir=www
           npx cap add android
+          # Force landscape (auto-rotates between the two landscape orientations, locks out portrait)
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:name=".MainActivity"#android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"#' "$MANIFEST"
+          echo "--- MainActivity orientation after patch ---"
+          grep -n "MainActivity\|screenOrientation" "$MANIFEST"
           npx cap sync android
 
       - name: Build debug APK
