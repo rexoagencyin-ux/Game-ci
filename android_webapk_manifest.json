@@ -1,0 +1,17 @@
+{
+  "name": "Pelican Campus Quest · RAJKANDIYA20",
+  "short_name": "Pelican Quest",
+  "description": "Mountain View Open-World 3D Bicycle Game with RAJKANDIYA20 branding, TPU Hunt & Missions",
+  "start_url": "./index.html?mode=mobile",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0B0F17",
+  "theme_color": "#0F1622",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
