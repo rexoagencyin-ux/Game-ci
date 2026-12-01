@@ -1,0 +1,65 @@
+name: Deploy Live Preview (GitHub Pages)
+
+# Runs on GitHub's internet-connected runners, so it CAN download the real
+# GLB models from gstatic.com (which the Kiro sandbox cannot reach) and publish
+# a live, playable preview with the original graphics/models unchanged.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ feat/ci-live-preview-and-apk ]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch real GLB 3D models from GStatic
+        run: node tools/download-assets.mjs
+
+      - name: Assemble static site (no bundler needed — native ES modules)
+        run: |
+          set -eux
+          rm -rf _site && mkdir -p _site/assets/glb
+          cp -t _site \
+            index.html main.js core.js contract.js ui.js \
+            styles.css index.css inline_fonts.css \
+            metadata.json android_webapk_manifest.json favicon.svg
+          cp -r vendor assets audio game rig scenes _site/
+          # Place the downloaded binary models where the runtime loader fetches them:
+          # core.js fetches "./assets/glb/<slug>.glb" relative to index.html.
+          cp public/assets/glb/*.glb _site/assets/glb/
+          echo "Models deployed:"; ls -la _site/assets/glb/
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          force_orphan: true
+
+      - name: Enable GitHub Pages to serve the gh-pages branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/pages" \
+            -f "source[branch]=gh-pages" -f "source[path]=/" \
+          || gh api -X PUT "repos/${{ github.repository }}/pages" \
+            -f "source[branch]=gh-pages" -f "source[path]=/" \
+          || true
+          echo "Live URL:"; gh api "repos/${{ github.repository }}/pages" --jq '.html_url' || true
