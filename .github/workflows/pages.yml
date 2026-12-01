@@ -1,0 +1,52 @@
+name: Deploy Live Preview (GitHub Pages)
+
+# Publishes a playable preview of the repo's web game to the gh-pages branch.
+# Runs on GitHub's internet-connected runners so it can fetch the real GLB models.
+# Does NOT modify any game code.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ build/apk-from-main ]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch real GLB 3D models from GStatic
+        run: node tools/download-assets.mjs
+
+      - name: Assemble static site — copy repo as-is, add models
+        run: |
+          set -eux
+          rm -rf _site && mkdir -p _site
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='node_modules' \
+            --exclude='www' --exclude='_site' --exclude='android' --exclude='public' \
+            ./ _site/
+          mkdir -p _site/assets/glb
+          cp public/assets/glb/*.glb _site/assets/glb/
+          echo "Models deployed:"; ls -la _site/assets/glb/
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          force_orphan: true

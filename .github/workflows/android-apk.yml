@@ -1,0 +1,110 @@
+name: Build Debug APK
+
+# Builds a real, installable Android debug .apk from the repo's web game using Capacitor.
+# Runs on GitHub's internet-connected runners (fetches the real GLB models + Android SDK).
+# Does NOT modify any game code — only assembles the web assets and wraps them.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ build/apk-from-main ]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java (temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Accept Android SDK licenses (use runner's preinstalled SDK)
+        run: |
+          set -x
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then SDKM="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"; fi
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+
+      - name: Fetch real GLB 3D models from GStatic
+        run: node tools/download-assets.mjs
+
+      - name: Assemble web assets (www/) — copy repo as-is, add models
+        run: |
+          set -eux
+          rm -rf www && mkdir -p www
+          # Copy the whole working tree untouched, excluding build/control dirs only.
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='node_modules' \
+            --exclude='www' --exclude='_site' --exclude='android' --exclude='public' \
+            ./ www/
+          # Place the downloaded binary models where the runtime loader fetches them
+          # (core.js fetches "./assets/glb/<slug>.glb" relative to index.html).
+          mkdir -p www/assets/glb
+          cp public/assets/glb/*.glb www/assets/glb/
+          echo "Bundled models:"; ls -la www/assets/glb/
+
+      - name: Install Capacitor
+        run: |
+          set -eux
+          rm -f package.json package-lock.json
+          npm init -y
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
+
+      - name: Init Capacitor + add Android project (landscape + fullscreen)
+        run: |
+          set -eux
+          npx cap init "Pelican Campus Quest" "com.rajkandiya20.pelicanquest" --web-dir=www
+          npx cap add android
+          # Landscape auto-rotate (locks out portrait)
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:name=".MainActivity"#android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"#' "$MANIFEST"
+          # Immersive fullscreen (hide status bar) + draw edge-to-edge into the display cutout/notch
+          STYLES=android/app/src/main/res/values/styles.xml
+          sed -i '/name="AppTheme.NoActionBar"/a\        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>' "$STYLES"
+          grep -n "MainActivity\|screenOrientation" "$MANIFEST"
+          cat "$STYLES"
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          set -eux
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find android -name 'app-debug.apk' | head -1)
+          echo "Found APK at: $APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pelican-campus-quest-debug-apk
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+
+      - name: Publish APK to a GitHub Release (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-debug
+          name: Pelican Campus Quest — Debug APK
+          body: |
+            Auto-built debug APK from the latest repo code (landscape, offline, graphics/models unchanged).
+            Install on Android: enable "Install unknown apps", then open this .apk.
+          files: ${{ steps.apk.outputs.path }}
