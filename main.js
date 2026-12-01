@@ -598,64 +598,32 @@ function boot() {
     if (stage && preloaderStage) preloaderStage.textContent = stage;
   };
 
-  function startLiveRafClockFromZero() {
-    if (!window.__externalClock && rafId === null) {
-      lastRafTimestamp = null;
-      rafId = requestAnimationFrame(loop);
-    }
-  }
-
-  const safetyTimeoutId = nativeWaitBoot(() => {
-    if (preloaderEl && preloaderEl.style.display !== "none") {
-      dismissPreloaderImmediately();
-      if (typeof window !== "undefined") {
-        window.__DEMO_READY__ = true;
-      }
-      startLiveRafClockFromZero();
-    }
-  }, 5000);
-  if (preloaderEl) {
-    const forceStartOnClick = () => {
-      try { clearTimeout(safetyTimeoutId); } catch (_) {}
-      dismissPreloaderImmediately();
-      if (typeof window !== "undefined") {
-        window.__DEMO_READY__ = true;
-      }
-      startLiveRafClockFromZero();
-    };
-    preloaderEl.addEventListener("click", forceStartOnClick, { once: true });
-    preloaderEl.addEventListener("touchstart", forceStartOnClick, { once: true, passive: true });
-  }
-
   if (window.__virtualClock) {
     enableExternalClock();
   }
 
   // 2. Boot 3D Core first so bus listeners receive initial URL flag dispatches, then HUD UI
   const canvas = document.getElementById("stage-canvas");
-  let canUseWebGL = false;
+  let canUseWebGL2 = false;
   try {
     const probeCanvas = document.createElement("canvas");
     probeCanvas.width = 1;
     probeCanvas.height = 1;
-    const pgl =
-      probeCanvas.getContext("webgl2") ||
-      probeCanvas.getContext("webgl") ||
-      probeCanvas.getContext("experimental-webgl");
+    const pgl = probeCanvas.getContext("webgl2");
     if (pgl) {
-      canUseWebGL = true;
+      canUseWebGL2 = true;
       const loseExt = pgl.getExtension("WEBGL_lose_context");
       if (loseExt) loseExt.loseContext();
     }
   } catch (_) {
-    canUseWebGL = false;
+    canUseWebGL2 = false;
   }
 
   const showWebGLUnavailableFallback = () => {
     if (preloaderBarFill) preloaderBarFill.style.width = "100%";
     if (preloaderPct) preloaderPct.textContent = "—";
     if (preloaderStage) {
-      preloaderStage.textContent = "WebGL graphics are unavailable in this browser or device.";
+      preloaderStage.textContent = "WebGL2 graphics are unavailable in this browser or device.";
     }
     isAssetsReady = true;
     if (typeof window !== "undefined") {
@@ -664,7 +632,7 @@ function boot() {
     resolveDemoReady(false);
   };
 
-  if (!canUseWebGL) {
+  if (!canUseWebGL2) {
     showWebGLUnavailableFallback();
     return;
   }
@@ -740,7 +708,7 @@ function boot() {
 
     advanceIdleHandoffTimer(dt);
 
-    if (dt > 0 && core && typeof core.advanceFrame === "function") {
+    if (dt > 0) {
       core.advanceFrame(dt, timestamp, state.frameCount);
     }
 
@@ -749,7 +717,12 @@ function boot() {
     }
   }
 
-
+  const startLiveRafClockFromZero = () => {
+    if (!window.__externalClock && rafId === null) {
+      lastRafTimestamp = null;
+      rafId = requestAnimationFrame(loop);
+    }
+  };
 
   // 6. Await WOFF2 fonts + `core.readyPromise` (4-Stage Pre-Warm) + Frame 0 render BEFORE resolving `__DEMO_READY__`
   const nativeWait = (typeof window !== "undefined" && window.__nativeSetTimeout) || setTimeout;
@@ -790,7 +763,7 @@ function boot() {
       (typeof navigator !== "undefined" && navigator.webdriver)
     )
       ? 600000
-      : 6000;
+      : 180000;
   readyGatePromise = Promise.race([
     Promise.all([fontsSettled, coreAssetsSettled]),
     new Promise((r) => nativeWait(r, readyTimeoutMs)),

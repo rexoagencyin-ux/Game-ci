@@ -7,10 +7,6 @@ import {
   CAMPUS_ROADS,
   CAMPUS_INTERSECTIONS,
   CAMPUS_BUILDING_BLOCKS,
-  HOME_BUILDINGS,
-  GRAND_FOUNTAIN_SPEC,
-  NORTH_SHORE_PIER_SPEC,
-  BOOST_ARCH_GATES,
   JUMP_RAMPS,
   BAYVIEW_LANDING_RAMP,
   LANDING_RAMPS,
@@ -394,7 +390,6 @@ const ACTIVE_ASPHALT_SEGMENTS = [
   { id: "charleston_rd", x1: -195.0, z1: 76.0, x2: 164.0, z2: 76.0, halfW: 7.0 },
   { id: "amphitheatre_pkwy", x1: -195.0, z1: -18.0, x2: 164.0, z2: -18.0, halfW: 7.0 },
   { id: "gradient_driveway", x1: -56.0, z1: 116.0, x2: 56.0, z2: 116.0, halfW: 5.25 },
-  { id: "home_avenue", x1: 56.0, z1: 116.0, x2: 158.0, z2: 116.0, halfW: 5.25 },
   { id: "north_creek_connector", x1: -7.0, z1: -86.0, x2: 164.0, z2: -86.0, halfW: 5.75 },
   { id: "shoreline_blvd", x1: 0.0, z1: 121.25, x2: 0.0, z2: -86.0, halfW: 7.0 },
   { id: "west_campus_ave", x1: -118.0, z1: 86.60, x2: -118.0, z2: -11.0, halfW: 6.5 },
@@ -1518,22 +1513,12 @@ export class OpenCampusWorld {
       visible: true,
     };
 
-    this.homePropColliders = [];
-    this.fountainWaterJets = [];
-    this.missionBeaconGroup = null;
-    this.missionBeaconRing = null;
-    this.boostGateChevrons = [];
-
     this._buildSkyHorizonAndTerrain();
     this._buildRoadSidewalkCrosswalkGrid();
     this._buildCampusBuildingBlocks();
-    this._buildPelicanHomeVillage();
     this._buildGradientCanopyAndFitnessGym();
     this._buildKineticPinwheelSpine();
     this._buildLandmarksAndRamps();
-    this._buildGrandFountainAndPier();
-    this._buildBoostArchGates();
-    this._buildMissionBeacon();
     this._buildCollectibleTpusAndMkPads();
     this._buildAutonomousWaymoFleet();
     this._buildInstancedCampusTreesAndProps();
@@ -2619,12 +2604,6 @@ export class OpenCampusWorld {
           if (r.id === "amphitheatre_pkwy" && perpWorldZ < 0) {
             cuts.push([toS(-123.6, z1), toS(-112.4, z1)]);
           }
-          // Open Pelican Home Village residential lanes & Cedar driveway on +Z side of `home_avenue`
-          if (r.id === "home_avenue" && perpWorldZ > 0) {
-            cuts.push([toS(71.5, z1), toS(80.5, z1)]);
-            cuts.push([toS(113.25, z1), toS(122.75, z1)]);
-            cuts.push([toS(140.8, z1), toS(147.2, z1)]);
-          }
         }
 
         // Cut out the 5 recessed curbside Waymo Gen 6 pickup bays (`±6.2m`) on matching road & side
@@ -3016,64 +2995,6 @@ export class OpenCampusWorld {
         z: -178.0,
         r: 6.36,
       })
-    );
-
-    // 5. Grand Fountain Plaza (`(24, 28)`) Sandstone Paver Disc + Granite Collar + West Walk (`x = 7..24`)
-    paverGeoms.push(
-      makeTerrainConformingDisc(
-        GRAND_FOUNTAIN_SPEC.x,
-        GRAND_FOUNTAIN_SPEC.z,
-        GRAND_FOUNTAIN_SPEC.plazaRadiusM,
-        8,
-        56,
-        0.016,
-        0.24,
-        GRAND_FOUNTAIN_SPEC.basinRadiusM - 0.1
-      )
-    );
-    paverGeoms.push(
-      makeRoadQuad(7.2, 28.0, 14.0, 28.0, -3.0, 3.0, 0.016, 0.016, 0.25, 0.0)
-    );
-    {
-      const fCollar = new THREE.Mesh(
-        buildGraniteCurbCollarRingGeometry(
-          THREE,
-          GRAND_FOUNTAIN_SPEC.x,
-          GRAND_FOUNTAIN_SPEC.z,
-          GRAND_FOUNTAIN_SPEC.plazaRadiusM + 0.05,
-          {
-            heightAt: getOpenWorldEarthHeight,
-            startThetaRad: -Math.PI + 0.34,
-            arcThetaRad: Math.PI * 2.0 - 0.68,
-            curbWidthM: 0.30,
-            curbHeightM: 0.078,
-          }
-        ),
-        this.materials.graniteCurb || this.materials.concreteCurb
-      );
-      fCollar.name = "Grand_Fountain_Plaza_Collar";
-      fCollar.receiveShadow = true;
-      fCollar.matrixAutoUpdate = false;
-      fCollar.updateMatrix();
-      this.root.add(fCollar);
-    }
-
-    // 6. Pelican Home Village Concrete Lanes, Turning Courts & Driveways (`home_court`, `home_west_lane`, Cedar drive)
-    sidewalkGeoms.push(
-      makeRoadQuad(118.0, 121.25, 118.0, 149.0, -4.75, 4.75, 0.022, 0.022, 0.28, 0.0),
-      makeTerrainConformingDisc(118.0, 146.5, 9.2, 6, 40, 0.022, 0.28, 0.0),
-      makeRoadQuad(108.5, 148.0, 108.5, 157.8, -3.2, 3.2, 0.022, 0.022, 0.28, 0.0),
-      makeRoadQuad(118.0, 148.0, 118.0, 157.0, -2.0, 2.0, 0.022, 0.022, 0.28, 0.0),
-      makeRoadQuad(76.0, 121.25, 76.0, 147.0, -4.5, 4.5, 0.022, 0.022, 0.28, 0.0),
-      makeTerrainConformingDisc(76.0, 145.5, 7.6, 5, 36, 0.022, 0.28, 0.0),
-      makeRoadQuad(76.0, 147.0, 76.0, 154.6, -2.4, 2.4, 0.022, 0.022, 0.28, 0.0),
-      makeRoadQuad(144.0, 121.25, 144.0, 154.6, -2.8, 2.8, 0.022, 0.022, 0.28, 0.0),
-      // Bay View / Home Ave junction connector pad (`x = 156, z = 110..121.25`)
-      makeRoadQuad(156.0, 110.0, 156.0, 121.25, -7.8, 7.8, 0.017, 0.017, 0.24, 0.0)
-    );
-    curbGeoms.push(
-      makeRoadQuad(113.25, 121.45, 122.75, 121.45, -0.18, 0.18, 0.026, 0.026, 0.45),
-      makeRoadQuad(71.5, 121.45, 80.5, 121.45, -0.18, 0.18, 0.026, 0.026, 0.45)
     );
 
     const addStaticBatch = (geoms, mat, receiveShadow = true, castShadow = false) => {
@@ -4719,7 +4640,7 @@ export class OpenCampusWorld {
     ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "left";
     ctx.font = "bold 20px monospace";
-    ctx.fillText("RAJKANDIYA20", 30, 52);
+    ctx.fillText("GEMINI 4 CARBON", 30, 52);
 
     ctx.fillStyle = accent;
     ctx.textAlign = "right";
@@ -5917,7 +5838,7 @@ export class OpenCampusWorld {
     this.root.add(this.shorelineSignBounceLight);
 
     // Delicate Sub-Pixel Warm Sunlit Atmospheric Motes (`0.016m` world radius, soft radial falloff, `opacity: 0.20`)
-    // drifting gently across the Shoreline Amphitheatre stage & `RAJKANDIYA20` concourse
+    // drifting gently across the Shoreline Amphitheatre stage & `GEMINI 4 CARBON` concourse (ZERO oversized yellow polka-dot spheres!)
     {
       const shMoteCount = 96;
       const shTex = createSubPixelRadialMoteTexture(64, 4.4);
@@ -5967,9 +5888,6 @@ export class OpenCampusWorld {
       this.shorelineSunlitMotesInstanced = shInst;
       this.root.add(shInst);
     }
-
-    // Custom Dimensional Illuminated `RAJKANDIYA20` Monument replacing `SHORELINE` / `GEMINI 4 CARBON`
-    this._installRajkandiya20Monument();
   }
 
   // ============================================================================
@@ -6185,719 +6103,10 @@ export class OpenCampusWorld {
   }
 
   // ============================================================================
-  // 8. AUTONOMOUS WAYMO FLEET, NEW CAMPUS VEHICLES, HOME VILLAGE, FOUNTAIN, PIER & MONUMENT
+  // 8. AUTONOMOUS WAYMO GEN 6 FLEET, 5 CURBSIDE WAYMOS & CONTACT AO SHADOW DECALS
   // ============================================================================
-  _installRajkandiya20Monument() {
-    if (this.shorelineMonumentGroup && this.shorelineMonumentGroup.parent) {
-      this.shorelineMonumentGroup.parent.remove(this.shorelineMonumentGroup);
-    }
-    const monGroup = new THREE.Group();
-    monGroup.name = "Rajkandiya20_Shoreline_Monument";
-    const signX = -1.2;
-    const signZ = -182.5;
-    const signY = getOpenWorldEarthHeight(signX, signZ) + 0.011;
-
-    const plinthMat = new THREE.MeshStandardMaterial({
-      color: "#76716a",
-      roughness: 0.78,
-      metalness: 0.08,
-    });
-    const pearlTitaniumMat = new THREE.MeshStandardMaterial({
-      color: "#e8edf3",
-      emissive: "#ffe4be",
-      emissiveIntensity: 0.16,
-      roughness: 0.24,
-      metalness: 0.72,
-    });
-
-    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.78, 1.85), plinthMat);
-    basePlinth.position.y = 0.39;
-    basePlinth.castShadow = !this.isSoftwareRenderer;
-    basePlinth.receiveShadow = true;
-
-    const upperTrim = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.14, 1.96), pearlTitaniumMat);
-    upperTrim.position.y = 0.82;
-
-    const frameBacking = new THREE.Mesh(new THREE.BoxGeometry(12.8, 2.72, 0.56), pearlTitaniumMat);
-    frameBacking.position.y = 2.24;
-    frameBacking.castShadow = !this.isSoftwareRenderer;
-
-    // 4-Color Google / Rajkandiya20 base accent strip
-    const stripeHex = ["#4285F4", "#EA4335", "#FBBC05", "#34A853"];
-    for (let i = 0; i < 4; i++) {
-      const bar = new THREE.Mesh(
-        new THREE.BoxGeometry(3.15, 0.12, 0.62),
-        new THREE.MeshBasicMaterial({ color: stripeHex[i] })
-      );
-      bar.position.set(-4.725 + i * 3.15, 0.94, 0.0);
-      monGroup.add(bar);
-    }
-
-    if (typeof document !== "undefined") {
-      const canvas = document.createElement("canvas");
-      canvas.width = 2048;
-      canvas.height = 512;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#111827";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle architectural metallic gradient
-      const grad = ctx.createLinearGradient(0, 0, 2048, 512);
-      grad.addColorStop(0, "#0f172a");
-      grad.addColorStop(0.5, "#1e293b");
-      grad.addColorStop(1, "#0f172a");
-      ctx.fillStyle = grad;
-      ctx.fillRect(18, 18, 2012, 476);
-
-      ctx.strokeStyle = "#fbbc05";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(24, 24, 2000, 464);
-
-      ctx.font = '800 184px "Space Grotesk", "Inter", system-ui, sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.fillText("RAJKANDIYA20", 1030, 266);
-
-      const textGrad = ctx.createLinearGradient(240, 120, 1800, 380);
-      textGrad.addColorStop(0, "#ffffff");
-      textGrad.addColorStop(0.35, "#f8fafc");
-      textGrad.addColorStop(0.65, "#fde68a");
-      textGrad.addColorStop(1, "#ffffff");
-      ctx.fillStyle = textGrad;
-      ctx.fillText("RAJKANDIYA20", 1024, 258);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-
-      const signMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: new THREE.Color("#ffffff"),
-        emissiveIntensity: 0.42,
-        roughness: 0.25,
-        metalness: 0.22,
-      });
-
-      const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 2.38), signMat);
-      frontFace.position.set(0, 2.24, 0.295);
-      const backFace = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 2.38), signMat);
-      backFace.position.set(0, 2.24, -0.295);
-      backFace.rotation.y = Math.PI;
-      monGroup.add(frontFace, backFace);
-    }
-
-    monGroup.add(basePlinth, upperTrim, frameBacking);
-    monGroup.position.set(signX, signY, signZ);
-    monGroup.rotation.y = 0.20;
-    monGroup.userData.skipGroundingAudit = true;
-    monGroup.updateMatrixWorld(true);
-    monGroup.matrixAutoUpdate = false;
-    monGroup.updateMatrix();
-    this.shorelineMonumentGroup = monGroup;
-    this.root.add(monGroup);
-  }
-
-  _buildPelicanHomeVillage() {
-    const group = new THREE.Group();
-    group.name = "Pelican_Home_Village";
-    group.userData.skipGroundingAudit = true;
-    this.homePropColliders = [];
-
-    const makeHouseSignMat = (labelText, subText) => {
-      if (typeof document === "undefined") {
-        return new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.4 });
-      }
-      const c = document.createElement("canvas");
-      c.width = 512;
-      c.height = 128;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(8, 8, 496, 112);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = '700 42px "Space Grotesk", system-ui, sans-serif';
-      ctx.textAlign = "center";
-      ctx.fillText(labelText, 256, 62);
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = '600 22px "JetBrains Mono", monospace';
-      ctx.fillText(subText, 256, 98);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: new THREE.Color("#ffffff"),
-        emissiveIntensity: 0.25,
-        roughness: 0.35,
-      });
-    };
-
-    const windowMat = new THREE.MeshStandardMaterial({
-      color: "#93c5fd",
-      emissive: "#fde68a",
-      emissiveIntensity: 0.32,
-      roughness: 0.14,
-      metalness: 0.35,
-    });
-    const trimWhiteMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.6 });
-    const woodDoorMat = new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.55 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: "#94a3b8", roughness: 0.85 });
-
-    for (const hb of HOME_BUILDINGS) {
-      const groundY = getOpenWorldEarthHeight(hb.cx, hb.cz);
-      const wallMat = new THREE.MeshStandardMaterial({ color: hb.wallColor, roughness: 0.72 });
-      const roofMat = new THREE.MeshStandardMaterial({ color: hb.roofColor, roughness: 0.65 });
-
-      // Main house body
-      const bodyH = hb.hy * 0.72;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(hb.wx, bodyH, hb.wz), wallMat);
-      body.position.set(hb.cx, groundY + bodyH * 0.5, hb.cz);
-      body.castShadow = !this.isSoftwareRenderer;
-      body.receiveShadow = true;
-      group.add(body);
-
-      // Pitched prism hipped roof
-      const roofH = hb.hy * 0.42;
-      const roofGeom = new THREE.ConeGeometry(Math.max(hb.wx, hb.wz) * 0.72, roofH, 4);
-      roofGeom.rotateY(Math.PI * 0.25);
-      const roof = new THREE.Mesh(roofGeom, roofMat);
-      roof.scale.set(hb.wx / Math.max(hb.wx, hb.wz), 1.0, hb.wz / Math.max(hb.wx, hb.wz));
-      roof.position.set(hb.cx, groundY + bodyH + roofH * 0.48, hb.cz);
-      roof.castShadow = !this.isSoftwareRenderer;
-      group.add(roof);
-
-      // Front porch canopy & steps facing -Z (toward Home Court / Home Ave)
-      const porchZ = hb.cz - hb.wz * 0.5 - 1.1;
-      const porchFloor = new THREE.Mesh(new THREE.BoxGeometry(hb.wx * 0.52, 0.24, 2.2), stoneMat);
-      porchFloor.position.set(hb.cx, groundY + 0.12, porchZ);
-      const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(hb.wx * 0.54, 0.16, 2.3), roofMat);
-      porchRoof.position.set(hb.cx, groundY + 2.85, porchZ);
-      group.add(porchFloor, porchRoof);
-
-      for (const pxOff of [-hb.wx * 0.22, hb.wx * 0.22]) {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.65, 10), trimWhiteMat);
-        col.position.set(hb.cx + pxOff, groundY + 1.44, porchZ - 0.9);
-        group.add(col);
-      }
-
-      // Front door & glowing warm windows
-      const door = new THREE.Mesh(new THREE.BoxGeometry(1.32, 2.28, 0.12), woodDoorMat);
-      door.position.set(hb.cx, groundY + 1.24, hb.cz - hb.wz * 0.5 - 0.04);
-      group.add(door);
-
-      for (const wxOff of [-hb.wx * 0.31, hb.wx * 0.31]) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.32, 0.12), windowMat);
-        win.position.set(hb.cx + wxOff, groundY + 2.1, hb.cz - hb.wz * 0.5 - 0.04);
-        const winBack = win.clone();
-        winBack.position.z = hb.cz + hb.wz * 0.5 + 0.04;
-        group.add(win, winBack);
-      }
-
-      // Chimney
-      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.95, hb.hy * 0.65, 0.95), stoneMat);
-      chimney.position.set(hb.cx + hb.wx * 0.32, groundY + bodyH + roofH * 0.45, hb.cz + hb.wz * 0.18);
-      group.add(chimney);
-
-      // Attached Garage for Pelican's Home (`RAJKANDIYA20 HOME`)
-      if (hb.isHeroHome && hb.garageCx !== undefined) {
-        const gY = getOpenWorldEarthHeight(hb.garageCx, hb.garageCz);
-        const gBody = new THREE.Mesh(
-          new THREE.BoxGeometry(hb.garageWx, hb.garageHy, hb.garageWz),
-          wallMat
-        );
-        gBody.position.set(hb.garageCx, gY + hb.garageHy * 0.5, hb.garageCz);
-        gBody.castShadow = !this.isSoftwareRenderer;
-        gBody.receiveShadow = true;
-        const gRoof = new THREE.Mesh(
-          new THREE.BoxGeometry(hb.garageWx + 0.5, 0.55, hb.garageWz + 0.5),
-          roofMat
-        );
-        gRoof.position.set(hb.garageCx, gY + hb.garageHy + 0.25, hb.garageCz);
-        const gDoor = new THREE.Mesh(
-          new THREE.BoxGeometry(hb.garageWx * 0.74, hb.garageHy * 0.70, 0.14),
-          trimWhiteMat
-        );
-        gDoor.position.set(hb.garageCx, gY + hb.garageHy * 0.35, hb.garageCz - hb.garageWz * 0.5 - 0.05);
-
-        const homeSign = new THREE.Mesh(
-          new THREE.PlaneGeometry(5.6, 1.2),
-          makeHouseSignMat("RAJKANDIYA20 HOME", "PELICAN VILLA · HQ")
-        );
-        homeSign.position.set(hb.garageCx, gY + hb.garageHy + 0.95, hb.garageCz - hb.garageWz * 0.5 - 0.12);
-        homeSign.rotation.y = Math.PI;
-        group.add(gBody, gRoof, gDoor, homeSign);
-
-        // Mailbox at curb of Pelican's Home
-        const mbX = hb.cx + 3.4;
-        const mbZ = hb.cz - hb.wz * 0.5 - 4.4;
-        const mbY = getOpenWorldEarthHeight(mbX, mbZ);
-        const mbPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.14), woodDoorMat);
-        mbPost.position.set(mbX, mbY + 0.575, mbZ);
-        const mbBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.52), stoneMat);
-        mbBox.position.set(mbX, mbY + 1.18, mbZ);
-        group.add(mbPost, mbBox);
-        this.homePropColliders.push({ kind: "circle", x: mbX, z: mbZ, r: 0.42 });
-      }
-
-      // White front garden fence segments flanking each home driveway
-      const fenceZ = hb.cz - hb.wz * 0.5 - 4.6;
-      for (const side of [-1, 1]) {
-        const fx = hb.cx + side * (hb.wx * 0.48);
-        const fy = getOpenWorldEarthHeight(fx, fenceZ);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.88, 0.16), trimWhiteMat);
-        rail.position.set(fx, fy + 0.44, fenceZ);
-        group.add(rail);
-        this.homePropColliders.push({
-          kind: "box",
-          minX: fx - 2.15,
-          maxX: fx + 2.15,
-          minZ: fenceZ - 0.16,
-          maxZ: fenceZ + 0.16,
-        });
-      }
-    }
-
-    // Two Parked Family Vehicles in Home Village driveways (tracked as static colliders!)
-    const homeCars = [
-      { type: "suv_cruiser", x: 108.5, z: 152.2, yaw: 0.0 },
-      { type: "sport_coupe", x: 76.0, z: 150.5, yaw: 0.12 },
-    ];
-    for (const hc of homeCars) {
-      const v = this._createProceduralVehicle(hc.type);
-      const hy = getOpenWorldEarthHeight(hc.x, hc.z) + 0.022;
-      v.group.position.set(hc.x, hy, hc.z);
-      v.group.rotation.y = Math.PI - hc.yaw;
-      group.add(v.group);
-      this.homePropColliders.push({
-        kind: "obb",
-        x: hc.x,
-        z: hc.z,
-        yaw: hc.yaw,
-        hx: 1.06,
-        hz: 2.5,
-      });
-    }
-
-    this.homeVillageGroup = group;
-    this.root.add(group);
-  }
-
-  _buildGrandFountainAndPier() {
-    // 1. Grand Fountain Plaza Sculpted Basin, Multi-Tier Jets & Bistro Seating (`(24, 28)`)
-    const fGroup = new THREE.Group();
-    fGroup.name = "Grand_Fountain_Plaza_Feature";
-    fGroup.userData.skipGroundingAudit = true;
-    const fx = GRAND_FOUNTAIN_SPEC.x;
-    const fz = GRAND_FOUNTAIN_SPEC.z;
-    const fy = getOpenWorldEarthHeight(fx, fz) + 0.016;
-
-    const marbleMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.42, metalness: 0.08 });
-    const waterMat = new THREE.MeshStandardMaterial({
-      color: "#0ea5e9",
-      emissive: "#38bdf8",
-      emissiveIntensity: 0.24,
-      roughness: 0.08,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.88,
-    });
-    const jetMat = new THREE.MeshBasicMaterial({
-      color: "#bae6fd",
-      transparent: true,
-      opacity: 0.72,
-    });
-
-    const basinWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.05, 4.25, 0.72, 36, 1, true),
-      marbleMat
-    );
-    basinWall.position.set(fx, fy + 0.36, fz);
-    const basinRim = new THREE.Mesh(new THREE.TorusGeometry(4.05, 0.22, 12, 36), marbleMat);
-    basinRim.rotation.x = Math.PI * 0.5;
-    basinRim.position.set(fx, fy + 0.72, fz);
-    const poolSurface = new THREE.Mesh(new THREE.CircleGeometry(3.92, 32), waterMat);
-    poolSurface.rotation.x = -Math.PI * 0.5;
-    poolSurface.position.set(fx, fy + 0.56, fz);
-
-    const centerPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.95, 2.05, 20), marbleMat);
-    centerPedestal.position.set(fx, fy + 1.02, fz);
-    const bowlMid = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 0.75, 0.34, 24), marbleMat);
-    bowlMid.position.set(fx, fy + 1.98, fz);
-    const topFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 1.15, 16), marbleMat);
-    topFinial.position.set(fx, fy + 2.65, fz);
-
-    // Animated water plume & 8 ring fountain arcs
-    const mainPlume = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 2.2, 14), jetMat);
-    mainPlume.position.set(fx, fy + 3.8, fz);
-    this.fountainWaterJets.push({ mesh: mainPlume, baseY: fy + 3.8, phase: 0.0, amp: 0.42 });
-    fGroup.add(basinWall, basinRim, poolSurface, centerPedestal, bowlMid, topFinial, mainPlume);
-
-    for (let j = 0; j < 8; j++) {
-      const ang = (j / 8) * Math.PI * 2;
-      const arcJet = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.35, 8), jetMat);
-      arcJet.position.set(fx + Math.cos(ang) * 2.2, fy + 1.18, fz + Math.sin(ang) * 2.2);
-      arcJet.rotation.z = -Math.cos(ang) * 0.42;
-      arcJet.rotation.x = Math.sin(ang) * 0.42;
-      fGroup.add(arcJet);
-      this.fountainWaterJets.push({ mesh: arcJet, baseY: fy + 1.18, phase: j * 0.78, amp: 0.22 });
-    }
-
-    // 4 Plaza Café Umbrella Tables around Fountain Plaza (`r = 8.4m`, collidable!)
-    const umbColors = [
-      this.materials.umbrellaBlue,
-      this.materials.umbrellaRed,
-      this.materials.umbrellaYellow,
-      this.materials.umbrellaGreen,
-    ];
-    for (let t = 0; t < 4; t++) {
-      const th = (t * Math.PI * 0.5) + Math.PI * 0.25;
-      const tx = fx + Math.cos(th) * 8.4;
-      const tz = fz + Math.sin(th) * 8.4;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.45, 8), this.materials.steelMullion);
-      pole.position.set(tx, fy + 1.22, tz);
-      const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 16), marbleMat);
-      tbl.position.set(tx, fy + 0.76, tz);
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.55, 0.55, 8), umbColors[t]);
-      canopy.position.set(tx, fy + 2.48, tz);
-      fGroup.add(pole, tbl, canopy);
-      this.homePropColliders.push({ kind: "circle", x: tx, z: tz, r: 0.85, minClearY: 2.6 });
-    }
-    this.root.add(fGroup);
-
-    // 2. North Shore Observation Pier & Tower over Stevens Creek (`(110, -94..-104)`)
-    const pGroup = new THREE.Group();
-    pGroup.name = "North_Shore_Pier_And_Tower";
-    pGroup.userData.skipGroundingAudit = true;
-    const px = NORTH_SHORE_PIER_SPEC.x;
-    const pzStart = -84.0;
-    const pzEnd = -104.5;
-    const deckLen = pzStart - pzEnd;
-    const deckMidZ = 0.5 * (pzStart + pzEnd);
-    const deckY = 0.35;
-
-    const timberMat = this.materials.bridgePlanks || new THREE.MeshStandardMaterial({ color: "#8c5a38", roughness: 0.78 });
-    const steelMat = this.materials.steelMullion || new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.7, roughness: 0.35 });
-    const beaconGoldMat = new THREE.MeshStandardMaterial({
-      color: "#fbbf24",
-      emissive: "#f59e0b",
-      emissiveIntensity: 0.55,
-      roughness: 0.2,
-    });
-
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SHORE_PIER_SPEC.widthM, 0.32, deckLen), timberMat);
-    deck.position.set(px, deckY - 0.14, deckMidZ);
-    deck.castShadow = !this.isSoftwareRenderer;
-    deck.receiveShadow = true;
-    pGroup.add(deck);
-
-    // Entry ramp apron (`z = -84..-86`)
-    const entryApron = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SHORE_PIER_SPEC.widthM, 0.18, 2.8), timberMat);
-    entryApron.position.set(px, 0.12, -83.4);
-    entryApron.rotation.x = 0.11;
-    pGroup.add(entryApron);
-
-    // Concrete Creek Pilings & Side Guardrails
-    for (let z = -87.0; z >= -104.0; z -= 4.2) {
-      for (const sx of [-3.65, 3.65]) {
-        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.2, 10), stoneMat);
-        piling.position.set(px + sx, -0.9, z);
-        const railPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 0.12), steelMat);
-        railPost.position.set(px + sx + (sx < 0 ? 0.1 : -0.1), deckY + 0.52, z);
-        pGroup.add(piling, railPost);
-      }
-    }
-    for (const sx of [-3.55, 3.55]) {
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, deckLen), steelMat);
-      topRail.position.set(px + sx, deckY + 1.02, deckMidZ);
-      pGroup.add(topRail);
-    }
-    const endRail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.10, 0.12), steelMat);
-    endRail.position.set(px, deckY + 1.02, pzEnd + 0.25);
-    pGroup.add(endRail);
-
-    // 2-Story Steel & Glass Observation Tower at North End (`(110, -101)`)
-    const tx = NORTH_SHORE_PIER_SPEC.towerX;
-    const tz = NORTH_SHORE_PIER_SPEC.towerZ;
-    for (const cxOff of [-1.85, 1.85]) {
-      for (const czOff of [-1.85, 1.85]) {
-        const tCol = new THREE.Mesh(new THREE.BoxGeometry(0.24, 8.2, 0.24), steelMat);
-        tCol.position.set(tx + cxOff, deckY + 4.1, tz + czOff);
-        tCol.castShadow = !this.isSoftwareRenderer;
-        pGroup.add(tCol);
-      }
-    }
-    const obsDeck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.28, 4.6), timberMat);
-    obsDeck.position.set(tx, deckY + 4.6, tz);
-    const roofCanopy = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.4, 4), beaconGoldMat);
-    roofCanopy.rotation.y = Math.PI * 0.25;
-    roofCanopy.position.set(tx, deckY + 8.85, tz);
-    pGroup.add(obsDeck, roofCanopy);
-
-    this.root.add(pGroup);
-  }
-
-  _buildBoostArchGates() {
-    const gGroup = new THREE.Group();
-    gGroup.name = "Rajkandiya20_Boost_Arch_Gates";
-    gGroup.userData.skipGroundingAudit = true;
-    this.boostGateChevrons = [];
-
-    const pillarMat = new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.72, roughness: 0.28 });
-    const neonCyanMat = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
-    const neonGoldMat = new THREE.MeshBasicMaterial({ color: "#fbbf24" });
-
-    let bannerMat = null;
-    if (typeof document !== "undefined") {
-      const c = document.createElement("canvas");
-      c.width = 1024;
-      c.height = 192;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0b1120";
-      ctx.fillRect(0, 0, 1024, 192);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(8, 8, 1008, 176);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = '800 66px "Space Grotesk", system-ui, sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("RAJKANDIYA20 TURBO >>>", 512, 98);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      bannerMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: new THREE.Color("#ffffff"),
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-      });
-    } else {
-      bannerMat = neonCyanMat;
-    }
-
-    for (let i = 0; i < BOOST_ARCH_GATES.length; i++) {
-      const gate = BOOST_ARCH_GATES[i];
-      const gy = getOpenWorldEarthHeight(gate.x, gate.z);
-      const arch = new THREE.Group();
-      arch.position.set(gate.x, gy, gate.z);
-      arch.rotation.y = gate.yaw || 0.0;
-
-      const halfSpan = gate.spanM * 0.5;
-      for (const side of [-1, 1]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.68, 5.2, 0.68), pillarMat);
-        post.position.set(side * halfSpan, 2.6, 0);
-        post.castShadow = !this.isSoftwareRenderer;
-        const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 0.74), neonCyanMat);
-        glowStrip.position.set(side * (halfSpan - side * 0.30), 2.5, 0);
-        arch.add(post, glowStrip);
-      }
-      const header = new THREE.Mesh(new THREE.BoxGeometry(gate.spanM + 0.9, 1.15, 0.78), pillarMat);
-      header.position.set(0, 5.35, 0);
-      const frontBanner = new THREE.Mesh(new THREE.PlaneGeometry(gate.spanM - 0.6, 0.96), bannerMat);
-      frontBanner.position.set(0, 5.35, 0.41);
-      const backBanner = new THREE.Mesh(new THREE.PlaneGeometry(gate.spanM - 0.6, 0.96), bannerMat);
-      backBanner.position.set(0, 5.35, -0.41);
-      backBanner.rotation.y = Math.PI;
-      arch.add(header, frontBanner, backBanner);
-
-      const chev = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 24), neonGoldMat);
-      chev.position.set(0, 4.4, 0);
-      arch.add(chev);
-      this.boostGateChevrons.push({ mesh: chev, phase: i * 1.3 });
-
-      gGroup.add(arch);
-    }
-    this.root.add(gGroup);
-  }
-
-  _buildMissionBeacon() {
-    const bGroup = new THREE.Group();
-    bGroup.name = "Active_Mission_Waypoint_Beacon";
-    bGroup.visible = false;
-
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: "#fbbf24",
-      transparent: true,
-      opacity: 0.34,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.25, 28.0, 20, 1, true), beamMat);
-    beam.position.y = 14.0;
-
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: "#38bdf8",
-      transparent: true,
-      opacity: 0.85,
-      side: THREE.DoubleSide,
-    });
-    const groundRing = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.1, 32), ringMat);
-    groundRing.rotation.x = -Math.PI * 0.5;
-    groundRing.position.y = 0.08;
-
-    const diamond = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.85, 0),
-      new THREE.MeshBasicMaterial({ color: "#fbbf24" })
-    );
-    diamond.position.y = 3.6;
-
-    bGroup.add(beam, groundRing, diamond);
-    this.missionBeaconGroup = bGroup;
-    this.missionBeaconRing = diamond;
-    this.root.add(bGroup);
-  }
-
-  getStaticWorldColliders() {
-    const circles = [];
-    const boxes = [];
-    const obbs = [];
-
-    // 1. Campus Buildings (open Solar Carport replaced by its 6 columns)
-    for (const b of CAMPUS_BUILDING_BLOCKS) {
-      if (b.style === "solar_carport") {
-        for (const sx of [-b.wx * 0.42, 0, b.wx * 0.42]) {
-          for (const sz of [-b.wz * 0.42, b.wz * 0.42]) {
-            circles.push({ x: b.cx + sx, z: b.cz + sz, r: 0.48 });
-          }
-        }
-        continue;
-      }
-      boxes.push({
-        minX: b.cx - b.wx * 0.5,
-        maxX: b.cx + b.wx * 0.5,
-        minZ: b.cz - b.wz * 0.5,
-        maxZ: b.cz + b.wz * 0.5,
-      });
-    }
-
-    // 2. Gradient Canopy Gym Side Piers & South Back Wall (central aisle x in [-2.35, 2.35] open!)
-    boxes.push(
-      { minX: -28.0, maxX: -2.45, minZ: 129.8, maxZ: 154.0 },
-      { minX: 2.45, maxX: 28.0, minZ: 129.8, maxZ: 154.0 },
-      { minX: -28.0, maxX: 28.0, minZ: 151.8, maxZ: 158.0 }
-    );
-
-    // 3. Home Village Houses, Attached Garage, Fences, Mailboxes & Home Cars
-    for (const hb of HOME_BUILDINGS) {
-      boxes.push({
-        minX: hb.cx - hb.wx * 0.5,
-        maxX: hb.cx + hb.wx * 0.5,
-        minZ: hb.cz - hb.wz * 0.5,
-        maxZ: hb.cz + hb.wz * 0.5,
-      });
-      if (hb.isHeroHome && hb.garageCx !== undefined) {
-        boxes.push({
-          minX: hb.garageCx - hb.garageWx * 0.5,
-          maxX: hb.garageCx + hb.garageWx * 0.5,
-          minZ: hb.garageCz - hb.garageWz * 0.5,
-          maxZ: hb.garageCz + hb.garageWz * 0.5,
-        });
-      }
-    }
-    for (const hc of this.homePropColliders || []) {
-      if (hc.kind === "circle") circles.push(hc);
-      else if (hc.kind === "box") boxes.push(hc);
-      else if (hc.kind === "obb") obbs.push(hc);
-    }
-
-    // 4. Grand Fountain Basin (`(24, 28, R=4.25m)`), North Shore Pier Tower Posts & Side Guardrails
-    circles.push({ x: GRAND_FOUNTAIN_SPEC.x, z: GRAND_FOUNTAIN_SPEC.z, r: GRAND_FOUNTAIN_SPEC.basinRadiusM + 0.15 });
-    for (const cxOff of [-1.85, 1.85]) {
-      for (const czOff of [-1.85, 1.85]) {
-        circles.push({
-          x: NORTH_SHORE_PIER_SPEC.towerX + cxOff,
-          z: NORTH_SHORE_PIER_SPEC.towerZ + czOff,
-          r: 0.34,
-        });
-      }
-    }
-    boxes.push(
-      { minX: NORTH_SHORE_PIER_SPEC.x - 4.05, maxX: NORTH_SHORE_PIER_SPEC.x - 3.35, minZ: -104.5, maxZ: -84.0 },
-      { minX: NORTH_SHORE_PIER_SPEC.x + 3.35, maxX: NORTH_SHORE_PIER_SPEC.x + 4.05, minZ: -104.5, maxZ: -84.0 },
-      { minX: NORTH_SHORE_PIER_SPEC.x - 3.9, maxX: NORTH_SHORE_PIER_SPEC.x + 3.9, minZ: -104.7, maxZ: -104.0 }
-    );
-
-    // 5. Boost Arch Gate Pillars
-    for (const gate of BOOST_ARCH_GATES) {
-      const halfSpan = gate.spanM * 0.5;
-      const cosY = Math.cos(gate.yaw || 0.0);
-      const sinY = Math.sin(gate.yaw || 0.0);
-      for (const side of [-1, 1]) {
-        const lx = side * halfSpan;
-        circles.push({
-          x: gate.x + lx * cosY,
-          z: gate.z - lx * sinY,
-          r: 0.52,
-        });
-      }
-    }
-
-    // 6. Statues, Plinths, Pinwheels, MK Espresso Carts & Shoreline Stage / Monument
-    circles.push({ x: -118.0, z: -50.0, r: 4.55 });
-    circles.push({ x: -118.0, z: 96.0, r: 2.45 });
-    const dessertOffsets = [
-      [-126.5, 91.5],
-      [-126.5, 100.5],
-      [-121.0, 105.0],
-      [-115.0, 105.0],
-      [-109.5, 100.5],
-      [-109.5, 91.5],
-    ];
-    for (const [dx, dz] of dessertOffsets) {
-      circles.push({ x: dx, z: dz, r: 1.05 });
-    }
-    for (const pw of KINETIC_PINWHEELS) {
-      circles.push({ x: pw.x, z: pw.z, r: 0.28 });
-    }
-    for (const mk of this.mkCartPlacements || []) {
-      obbs.push({ x: mk.x, z: mk.z, yaw: -(mk.rotY || 0.0), hx: 1.05, hz: 0.65 });
-    }
-
-    // Shoreline RAJKANDIYA20 Monument OBB + 12 TPU Racks + Bowl Backdrop
-    obbs.push({ x: -1.2, z: -182.5, yaw: -0.20, hx: 6.9, hz: 1.05 });
-    boxes.push({ minX: 11.2, maxX: 24.8, minZ: -201.0, maxZ: -198.2 });
-    boxes.push({ minX: -12.0, maxX: 38.0, minZ: -219.0, maxZ: -204.0 });
-
-    // 7. Trees, Streetlamps, Signals, Benches, Planters, Bike Racks, Tri-Bins & Parked Waymos
-    for (const t of this.decTreeTransforms || []) {
-      circles.push({ x: t.x, z: t.z, r: 0.36 * (t.s || 1.0) });
-    }
-    for (const t of this.redTreeTransforms || []) {
-      circles.push({ x: t.x, z: t.z, r: 0.42 * (t.s || 1.0) });
-    }
-    for (const l of this.lampPlacements || []) {
-      circles.push({ x: l.x, z: l.z, r: 0.28 });
-    }
-    for (const s of this.signalPlacements || []) {
-      circles.push({ x: s.x, z: s.z, r: 0.34 });
-    }
-    for (const bn of this.benchPlacements || []) {
-      obbs.push({ x: bn.x, z: bn.z, yaw: -(bn.rotY || 0.0), hx: 0.95, hz: 0.40, minClearY: 1.0 });
-    }
-    for (const pl of this.planterPlacements || []) {
-      circles.push({ x: pl.x, z: pl.z, r: 0.64, minClearY: 1.15 });
-    }
-    for (const br of this.bikeRackPlacements || []) {
-      obbs.push({ x: br.x, z: br.z, yaw: -(br.rotY || 0.0), hx: 0.85, hz: 0.44, minClearY: 1.0 });
-    }
-    for (const tb of this.triBinPlacements || []) {
-      obbs.push({ x: tb.x, z: tb.z, yaw: -(tb.rotY || 0.0), hx: 0.60, hz: 0.38, minClearY: 1.1 });
-    }
-    for (const pk of this.parkedWaymoSpecs || []) {
-      obbs.push({ x: pk.x, z: pk.z, yaw: pk.yaw || 0.0, hx: 1.05, hz: 2.52 });
-    }
-
-    return { circles, boxes, obbs };
-  }
-
   _buildAutonomousWaymoFleet() {
-    // Moving Campus Vehicles (5 Autonomous Waymos + 4 Diverse Vehicles: Sport Coupe, Delivery Van, SUV Cruiser, Campus Bus)
+    // 1. Moving Autonomous Fleet (`4` Waymos + `1` Google Shuttle)
     for (let i = 0; i < WAYMO_ROUTES.length; i++) {
       const route = WAYMO_ROUTES[i];
       const root = new THREE.Group();
@@ -6906,7 +6115,7 @@ export class OpenCampusWorld {
       modelAlign.rotation.y = Math.PI;
       root.add(modelAlign);
 
-      const fallback = this._createProceduralVehicle(route.vehicleType || "waymo");
+      const fallback = this._createProceduralVehicle(route.vehicleType === "shuttle");
       modelAlign.add(fallback.group);
 
       // Subtle cyan/amber courtesy yield halo under vehicle when yielding for pelican!
@@ -6927,7 +6136,7 @@ export class OpenCampusWorld {
       this.root.add(root);
       this.waymoVisuals.push({
         id: route.id,
-        vehicleType: route.vehicleType || "waymo",
+        vehicleType: route.vehicleType,
         root,
         modelAlign,
         fallbackGroup: fallback.group,
@@ -6938,7 +6147,7 @@ export class OpenCampusWorld {
       });
     }
 
-    // Curbside Waymo Gen 6 Pickup Bays + Solar Carport Charging Waymo Gen 6 Slots
+    // 2. 5 Curbside Waymo Gen 6 Pickup Bays + 3 Solar Carport Charging Waymo Gen 6 Slots (ZERO box EVs!)
     this.parkedWaymoSpecs = [];
     const parkedFallbackGroup = new THREE.Group();
     parkedFallbackGroup.name = "Parked_Waymo_Fallback_Group";
@@ -6962,7 +6171,7 @@ export class OpenCampusWorld {
         phase: i * 1.25,
       });
 
-      const fb = this._createProceduralVehicle("waymo");
+      const fb = this._createProceduralVehicle(false);
       fb.group.position.set(bay.x, py, bay.z);
       fb.group.rotation.y = Math.PI - bay.yaw;
       parkedFallbackGroup.add(fb.group);
@@ -6973,7 +6182,8 @@ export class OpenCampusWorld {
     this.parkedWaymosFallbackGroup = parkedFallbackGroup;
     this.root.add(parkedFallbackGroup);
 
-    // Soft Dark Elliptical Contact AO Shadow Decals underneath all moving & parked vehicles
+    // 3. Soft Dark Elliptical Contact AO Shadow Decals (`y + 0.021m`, `depthWrite: false`)
+    //    planted underneath EVERY moving & parked Waymo Gen 6 and Campus Shuttle (`10` instances, `1` draw call)!
     if (this.materials.vehicleContactShadow) {
       const totalShadowSlots = WAYMO_ROUTES.length + this.parkedWaymoSpecs.length;
       const aoQuad = new THREE.PlaneGeometry(2.65, 5.48);
@@ -6988,9 +6198,11 @@ export class OpenCampusWorld {
       aoInst.frustumCulled = false;
       aoInst.renderOrder = 2;
 
+      // Pre-populate all slots (`0..4` updated dynamically per frame; `5..9` parked Waymo bays!)
       for (let i = 0; i < totalShadowSlots; i++) {
         if (i >= WAYMO_ROUTES.length) {
           const pk = this.parkedWaymoSpecs[i - WAYMO_ROUTES.length];
+          // `py` is already `+0.016m` asphalt surface -> `pk.y + 0.005 = ground + 0.021m`!
           _pos.set(pk.x, pk.y + 0.005, pk.z);
           _euler.set(0.0, -pk.yaw, 0.0);
           _quat.setFromEuler(_euler);
@@ -7000,9 +6212,8 @@ export class OpenCampusWorld {
           const gy = getOpenWorldEarthHeight(wp0.x, wp0.z);
           _pos.set(wp0.x, gy + 0.021, wp0.z);
           _quat.identity();
-          const vt = WAYMO_ROUTES[i].vehicleType;
-          const isLong = vt === "shuttle" || vt === "campus_bus" || vt === "delivery_van";
-          _scale.set(isLong ? 1.12 : 1.0, 1.0, isLong ? 1.24 : 1.0);
+          const isSh = WAYMO_ROUTES[i].vehicleType === "shuttle";
+          _scale.set(isSh ? 1.12 : 1.0, 1.0, isSh ? 1.22 : 1.0);
         }
         _mat4.compose(_pos, _quat, _scale);
         aoInst.setMatrixAt(i, _mat4);
@@ -7013,30 +6224,16 @@ export class OpenCampusWorld {
     }
   }
 
-  _createProceduralVehicle(vehicleTypeArg = "waymo") {
-    const vehicleType =
-      vehicleTypeArg === true
-        ? "shuttle"
-        : vehicleTypeArg === false
-          ? "waymo"
-          : String(vehicleTypeArg || "waymo");
-    const isShuttle = vehicleType === "shuttle" || vehicleType === "campus_bus";
-    const isSport = vehicleType === "sport_coupe";
-    const isVan = vehicleType === "delivery_van";
-    const isSuv = vehicleType === "suv_cruiser";
-
+  _createProceduralVehicle(isShuttle = false) {
     const group = new THREE.Group();
-    const len = vehicleType === "campus_bus" ? 6.3 : isShuttle ? 5.6 : isVan ? 5.45 : isSuv ? 4.95 : isSport ? 4.55 : 4.78;
-    const wid = vehicleType === "campus_bus" ? 2.22 : isShuttle ? 2.15 : isVan ? 2.08 : isSuv ? 2.02 : isSport ? 1.92 : 1.96;
-    const h = vehicleType === "campus_bus" ? 2.52 : isShuttle ? 2.35 : isVan ? 2.36 : isSuv ? 1.76 : isSport ? 1.26 : 1.62;
+    const len = isShuttle ? 5.6 : 4.78;
+    const wid = isShuttle ? 2.15 : 1.96;
+    const h = isShuttle ? 2.35 : 1.62;
 
-    const bodyMat = isSport
-      ? new THREE.MeshStandardMaterial({ color: "#dc2626", roughness: 0.22, metalness: 0.45 })
-      : isSuv
-        ? new THREE.MeshStandardMaterial({ color: "#0f766e", roughness: 0.28, metalness: 0.40 })
-        : this.materials.reflectorWhite;
-
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(wid, h * 0.46, len), bodyMat);
+    const lowerBody = new THREE.Mesh(
+      new THREE.BoxGeometry(wid, h * 0.46, len),
+      this.materials.reflectorWhite
+    );
     lowerBody.position.y = 0.36 + h * 0.22;
     lowerBody.castShadow = true;
 
@@ -7047,36 +6244,21 @@ export class OpenCampusWorld {
     bumperSkirt.position.y = 0.30;
 
     const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(wid * 0.88, h * 0.44, len * (isShuttle || isVan ? 0.84 : isSport ? 0.56 : 0.68)),
+      new THREE.BoxGeometry(wid * 0.88, h * 0.44, len * (isShuttle ? 0.88 : 0.68)),
       this.materials.curtainGlass
     );
     cabin.position.y = 0.36 + h * 0.66;
-    if (isSport) cabin.position.z = -0.25;
     cabin.castShadow = true;
 
     const roofCap = new THREE.Mesh(
-      new THREE.BoxGeometry(wid * 0.82, 0.08, len * (isShuttle || isVan ? 0.82 : isSport ? 0.46 : 0.60)),
-      bodyMat
+      new THREE.BoxGeometry(wid * 0.82, 0.08, len * (isShuttle ? 0.84 : 0.60)),
+      this.materials.reflectorWhite
     );
     roofCap.position.y = 0.36 + h * 0.89;
-    if (isSport) roofCap.position.z = -0.28;
     group.add(bumperSkirt, lowerBody, cabin, roofCap);
 
-    // Front headlights & rear brake lightbar
-    const headLightMat = new THREE.MeshBasicMaterial({ color: "#fef9c3" });
-    for (const sx of [-wid * 0.34, wid * 0.34]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), headLightMat);
-      hl.position.set(sx, 0.66, len * 0.50);
-      group.add(hl);
-    }
-    const tailBar = new THREE.Mesh(
-      new THREE.BoxGeometry(wid * 0.88, 0.08, 0.06),
-      this.materials.umbrellaRed
-    );
-    tailBar.position.set(0, 0.78, -len * 0.50);
-    group.add(tailBar);
-
     if (isShuttle) {
+      // 4-Color Google Campus Shuttle Accent Stripe!
       const colors = [
         this.materials.umbrellaBlue,
         this.materials.umbrellaRed,
@@ -7085,119 +6267,59 @@ export class OpenCampusWorld {
       ];
       for (let c = 0; c < 4; c++) {
         const stripe = new THREE.Mesh(
-          new THREE.BoxGeometry(wid + 0.03, 0.16, len * 0.20),
+          new THREE.BoxGeometry(wid + 0.03, 0.14, len * 0.20),
           colors[c]
         );
-        stripe.position.set(0, 0.92, -len * 0.32 + c * (len * 0.21));
+        stripe.position.set(0, 0.88, -len * 0.32 + c * (len * 0.21));
         group.add(stripe);
       }
-    } else if (isSport) {
-      // Racing stripes + Rear Spoiler
-      for (const rx of [-0.22, 0.22]) {
-        const rs = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 0.03, len * 0.96),
-          this.materials.reflectorWhite
-        );
-        rs.position.set(rx, 0.36 + h * 0.46, 0.0);
-        group.add(rs);
-      }
-      const spoiler = new THREE.Mesh(
-        new THREE.BoxGeometry(wid * 0.90, 0.06, 0.26),
-        this.materials.gbikeTireRubber
-      );
-      spoiler.position.set(0, 0.36 + h * 0.58, -len * 0.46);
-      group.add(spoiler);
-    } else if (isVan) {
-      // Tall cargo van box + RAJKANDIYA20 EXPRESS livery panel
-      const cargoBox = new THREE.Mesh(
-        new THREE.BoxGeometry(wid * 0.96, h * 0.56, len * 0.70),
-        this.materials.reflectorWhite
-      );
-      cargoBox.position.set(0, 0.36 + h * 0.62, -len * 0.12);
-      cargoBox.castShadow = true;
-      group.add(cargoBox);
-      if (typeof document !== "undefined") {
-        const c = document.createElement("canvas");
-        c.width = 512;
-        c.height = 128;
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#1d4ed8";
-        ctx.fillRect(0, 0, 512, 128);
-        ctx.fillStyle = "#fbbc05";
-        ctx.fillRect(0, 104, 512, 24);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = '800 36px "Space Grotesk", system-ui, sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("RAJKANDIYA20 EXPRESS", 256, 56);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        const panelMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
-        for (const side of [-1, 1]) {
-          const panel = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.64, 0.95), panelMat);
-          panel.position.set(side * (wid * 0.49), 1.48, -len * 0.12);
-          panel.rotation.y = side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-          group.add(panel);
-        }
-      }
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.24), this.materials.umbrellaYellow);
-      beacon.position.set(0, 0.36 + h * 0.94, len * 0.24);
-      group.add(beacon);
-    } else if (isSuv) {
-      // Roof rack rails + dark cladding
-      for (const sx of [-wid * 0.34, wid * 0.34]) {
-        const rail = new THREE.Mesh(
-          new THREE.BoxGeometry(0.08, 0.10, len * 0.52),
-          this.materials.gbikeTireRubber
-        );
-        rail.position.set(sx, 0.36 + h * 0.95, -0.15);
-        group.add(rail);
-      }
     } else {
+      // Waymo Gen 6 Ojai signature wrap-around black sensor visor + crimson rear lightbar
       const sensorBar = new THREE.Mesh(
         new THREE.BoxGeometry(wid * 0.84, 0.10, 0.42),
         this.materials.gbikeTireRubber
       );
       sensorBar.position.set(0, 0.36 + h * 0.93, len * 0.24);
-      group.add(sensorBar);
+      const tailBar = new THREE.Mesh(
+        new THREE.BoxGeometry(wid * 0.88, 0.07, 0.06),
+        this.materials.umbrellaRed
+      );
+      tailBar.position.set(0, 0.92, -len * 0.50);
+      group.add(sensorBar, tailBar);
     }
 
+    // Bake static chassis shell to 2 draw calls before attaching dynamic LiDAR & axles!
     bakeStaticGroupByMaterial(group);
 
-    let lidarDome = null;
-    if (vehicleType === "waymo") {
-      lidarDome = new THREE.Group();
-      lidarDome.position.set(0, 0.36 + h * 0.92, 0.12);
-      const puck = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.19, 0.21, 0.22, 20),
-        this.materials.gbikeTireRubber
-      );
-      puck.position.y = 0.11;
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.19, 0.06, 20),
-        this.materials.reflectorWhite
-      );
-      cap.position.y = 0.23;
-      lidarDome.add(puck, cap);
-      bakeStaticGroupByMaterial(lidarDome);
-      group.add(lidarDome);
-    }
+    const lidarDome = new THREE.Group();
+    lidarDome.position.set(0, 0.36 + h * 0.92, isShuttle ? 1.4 : 0.12);
+    const puck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.21, 0.22, 20),
+      this.materials.gbikeTireRubber
+    );
+    puck.position.y = 0.11;
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.19, 0.06, 20),
+      this.materials.reflectorWhite
+    );
+    cap.position.y = 0.23;
+    lidarDome.add(puck, cap);
+    bakeStaticGroupByMaterial(lidarDome);
+    group.add(lidarDome);
 
     const wheels = [];
     const wZ = len * 0.32;
     const wX = wid * 0.46;
-    const wR = isSport ? 0.34 : isVan || isShuttle ? 0.40 : 0.36;
-    const wL = new THREE.CylinderGeometry(wR, wR, 0.24, 20);
+    const wL = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 20);
     wL.rotateZ(Math.PI * 0.5);
     wL.translate(-wX, 0, 0);
-    const wRGeom = new THREE.CylinderGeometry(wR, wR, 0.24, 20);
-    wRGeom.rotateZ(Math.PI * 0.5);
-    wRGeom.translate(wX, 0, 0);
-    const axleGeom = mergeCampusStaticGeometries([wL, wRGeom]);
+    const wR = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 20);
+    wR.rotateZ(Math.PI * 0.5);
+    wR.translate(wX, 0, 0);
+    const axleGeom = mergeCampusStaticGeometries([wL, wR]);
     for (const sz of [wZ, -wZ]) {
       const wm = new THREE.Mesh(axleGeom, this.materials.gbikeTireRubber);
-      wm.position.set(0.0, wR, sz);
+      wm.position.set(0.0, 0.36, sz);
       group.add(wm);
       wheels.push(wm);
     }
@@ -7243,14 +6365,6 @@ export class OpenCampusWorld {
       if (Math.abs(tx - -118.0) < 7.2 && tz >= -74.0 && tz <= -24.0) return;
       // Keep Solar EV Carport interior bays clear
       if (Math.abs(tx - -162.0) < 18.5 && Math.abs(tz - 28.0) < 19.5) return;
-      // Keep Pelican Home Village, Grand Fountain Plaza, Central Lawn Ramp, North Shore Pier & Boost Gates clear
-      if (tx >= 60.0 && tx <= 162.0 && tz >= 122.0 && tz <= 176.0) return;
-      if (Math.hypot(tx - GRAND_FOUNTAIN_SPEC.x, tz - GRAND_FOUNTAIN_SPEC.z) < 14.0) return;
-      if (Math.hypot(tx - 24.0, tz - 54.0) < 7.5) return;
-      if (Math.abs(tx - NORTH_SHORE_PIER_SPEC.x) < 6.8 && tz >= -108.0 && tz <= -83.0) return;
-      for (const g of BOOST_ARCH_GATES) {
-        if (Math.hypot(tx - g.x, tz - g.z) < 9.5) return;
-      }
 
       // Avoid MK sidewalk espresso carts
       for (let m = 0; m < this.mkCartPlacements.length; m++) {
@@ -8104,11 +7218,31 @@ export class OpenCampusWorld {
         this.root.add(bowlClone);
       }
 
-      // Keep custom RAJKANDIYA20 Shoreline Monument instead of Shoreline_Monument_Sign_V2!
-      if (this.shorelineMonumentGroup) {
-        this.shorelineMonumentGroup.visible = true;
-      } else {
-        this._installRajkandiya20Monument();
+      const signSrc = findInScene(landmarksV2Scene, ["Shoreline_Monument_Sign_V2"]);
+      if (signSrc) {
+        // `SHORELINE` reads left-to-right when viewed from `+Z` looking `-Z`; placed on the open
+        // West esplanade flank of `(14, -178)` with warm golden dusk front bounce so zero letters crush to black!
+        const signClone = cloneShowcaseRootAtOrigin(signSrc);
+        signClone.traverse((ch) => {
+          if (!ch.isMesh || !ch.material) return;
+          const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+          for (const m of mats) {
+            if (m && (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) {
+              m.emissive = new THREE.Color("#ffd29d");
+              m.emissiveIntensity = Math.max(m.emissiveIntensity || 0.0, 0.24);
+            }
+          }
+        });
+        const signX = 3.6;
+        const signZ = -179.8;
+        const signY = getOpenWorldTerrainHeight(signX, signZ);
+        signClone.scale.setScalar(0.76);
+        signClone.rotation.y = 0.28;
+        signClone.position.set(signX, signY, signZ);
+        signClone.matrixAutoUpdate = false;
+        signClone.updateMatrix();
+        this.shorelineMonumentGroup = signClone;
+        this.root.add(signClone);
       }
 
       // D. `Stevens_Creek_Bridge_Arch_V2` (`(52,-86) -> (18,-158)`, midpoint `(35.0, -0.328, -122.0)`, `0.000mm` deck alignment!)
@@ -8649,9 +7783,8 @@ export class OpenCampusWorld {
     modelYawOffset = Math.PI,
     wheelSpinSign = 1.0,
   }) {
-    // Only swap genuine Waymo Gen 6 vehicles (`vehicleType === "waymo"`) to Waymo_Gen6_V4 GLB;
-    // keep sport_coupe, delivery_van, suv_cruiser, campus_bus as their custom distinct 3D models!
-    const waymoFleetItems = this.waymoVisuals.filter((wv) => wv.vehicleType === "waymo");
+    // Every autonomous campus vehicle (`5` moving + `11` curbside/carport bays) uses the sculpted `Waymo_Gen6_V4` Ojai robotaxi (`ZERO` procedural box vans!)
+    const waymoFleetItems = [...this.waymoVisuals];
 
     const totalVehicles = waymoFleetItems.length + this.parkedWaymoSpecs.length;
     if (
@@ -8764,8 +7897,7 @@ export class OpenCampusWorld {
     };
 
     for (let i = 0; i < waymoFleetItems.length; i++) {
-      const rMatch = WAYMO_ROUTES.find((r) => r.id === waymoFleetItems[i].id) || WAYMO_ROUTES[i];
-      const wp0 = rMatch?.waypoints?.[0] || { x: 0, z: 76 };
+      const wp0 = WAYMO_ROUTES[i]?.waypoints?.[0] || { x: 0, z: 76 };
       poseSlot(wp0.x, getOpenWorldTerrainHeight(wp0.x, wp0.z), wp0.z, 0.0, 0.0, 0.0);
     }
     for (let p = 0; p < this.parkedWaymoSpecs.length; p++) {
@@ -9717,9 +8849,45 @@ export class OpenCampusWorld {
 
     let installedAny = false;
 
-    // 1. Keep RAJKANDIYA20 Monument on Shoreline Stage instead of Gemini4_Carbon_Monument_V4
-    if (!this.shorelineMonumentGroup) {
-      this._installRajkandiya20Monument();
+    // 1. Replace `SHORELINE` with Dimensional `Gemini4_Carbon_Monument_V4` (`1:1:1` uniform Google Sans Flex Bold!)
+    const monSrc = findNode(["Gemini4_Carbon_Monument_V4"]);
+    if (monSrc) {
+      if (this.shorelineMonumentGroup && this.shorelineMonumentGroup.parent) {
+        this.shorelineMonumentGroup.parent.remove(this.shorelineMonumentGroup);
+      }
+      const monClone = cloneV4NodeAtOrigin(monSrc);
+      monClone.traverse((ch) => {
+        if (!ch.isMesh || !ch.material) return;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        for (const m of mats) {
+          if (!m || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) continue;
+          const mName = m.name || "";
+          // Gentle warm dusk bounce on pearl titanium & granite so front faces stay luminous at golden hour
+          if (mName.includes("PearlTitanium") || mName.includes("Aluminum") || mName.includes("Pearl")) {
+            m.emissive = new THREE.Color("#ffdcad");
+            m.emissiveIntensity = Math.max(m.emissiveIntensity || 0.0, 0.16);
+          } else if (mName.includes("SierraGranite") || mName.includes("Granite")) {
+            m.emissive = new THREE.Color("#cfa87c");
+            m.emissiveIntensity = Math.max(m.emissiveIntensity || 0.0, 0.07);
+          }
+        }
+      });
+      monClone.updateMatrixWorld(true);
+      const monBox = new THREE.Box3().setFromObject(monClone);
+      const monWidth = monBox.isEmpty() ? 14.0 : monBox.max.x - monBox.min.x;
+      // Keep strict uniform `1:1:1` world scale (`0%` horizontal squish!); position wide 18.6m plinth clear of the R=6.5m medallion!
+      const signX = monWidth > 15.0 ? -1.2 : 1.5;
+      const signZ = monWidth > 15.0 ? -182.5 : -180.2;
+      const signY = getOpenWorldEarthHeight(signX, signZ) + 0.016;
+      monClone.scale.set(1.0, 1.0, 1.0);
+      monClone.rotation.y = monWidth > 15.0 ? 0.20 : 0.24;
+      monClone.position.set(signX, signY - 0.005, signZ);
+      monClone.userData.skipGroundingAudit = true;
+      monClone.updateMatrixWorld(true);
+      monClone.matrixAutoUpdate = false;
+      monClone.updateMatrix();
+      this.shorelineMonumentGroup = monClone;
+      this.root.add(monClone);
       installedAny = true;
     }
 
@@ -14705,39 +13873,6 @@ export class OpenCampusWorld {
           this.shorelineSunlitMotesInstanced.setMatrixAt(i, _mat4);
         }
         this.shorelineSunlitMotesInstanced.instanceMatrix.needsUpdate = true;
-      }
-    }
-
-    // 13. Grand Fountain animated jets, Boost Gate chevron spin, and Active Mission Beacon
-    if (this.fountainWaterJets?.length) {
-      for (let i = 0; i < this.fountainWaterJets.length; i++) {
-        const fj = this.fountainWaterJets[i];
-        const wave = 0.5 + 0.5 * Math.sin(simTime * 5.2 + fj.phase);
-        fj.mesh.scale.y = 0.72 + wave * 0.52;
-        fj.mesh.position.y = fj.baseY + (wave - 0.5) * fj.amp;
-      }
-    }
-    if (this.boostGateChevrons?.length) {
-      for (let i = 0; i < this.boostGateChevrons.length; i++) {
-        const bc = this.boostGateChevrons[i];
-        bc.mesh.rotation.y = simTime * 2.2 + bc.phase;
-        bc.mesh.position.y = 4.35 + Math.sin(simTime * 3.4 + bc.phase) * 0.14;
-      }
-    }
-    if (this.missionBeaconGroup) {
-      const jobsState = globalState.jobs;
-      const hasTarget =
-        Boolean(jobsState?.activeJobId) &&
-        Number.isFinite(jobsState.targetX) &&
-        Number.isFinite(jobsState.targetZ);
-      this.missionBeaconGroup.visible = hasTarget;
-      if (hasTarget) {
-        const by = getOpenWorldTerrainHeight(jobsState.targetX, jobsState.targetZ);
-        this.missionBeaconGroup.position.set(jobsState.targetX, by, jobsState.targetZ);
-        if (this.missionBeaconRing) {
-          this.missionBeaconRing.rotation.y = simTime * 2.6;
-          this.missionBeaconRing.position.y = 3.5 + Math.sin(simTime * 3.8) * 0.45;
-        }
       }
     }
   }

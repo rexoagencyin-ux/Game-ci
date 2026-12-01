@@ -127,11 +127,6 @@ export const CAMPUS_ROADS = [
   // Stevens Creek Arched Bridge Corridor -> Shoreline Amphitheatre Sunset Meadow
   { id: "stevens_creek_bridge", x1: 52, z1: -86, x2: 18, z2: -158, widthM: 6.2, bikeLane: false, surface: "wood_planks", isArchedBridge: true, archHeightM: 1.18, name: "Stevens Creek Corten Bridge" },
   { id: "shoreline_meadow_path", x1: 18, z1: -158, x2: 12, z2: -190, widthM: 9.5, bikeLane: false, surface: "pavers", name: "Shoreline Amphitheatre Esplanade" },
-  // Pelican Home Village & Grand Fountain Plaza Connections
-  { id: "home_avenue", x1: 56, z1: 116, x2: 156, z2: 116, widthM: 10.5, bikeLane: false, surface: "asphalt", name: "Home Village Ave" },
-  { id: "home_court", x1: 118, z1: 116, x2: 118, z2: 150, widthM: 9.5, bikeLane: false, surface: "concrete", name: "Pelican Home Ct" },
-  { id: "home_west_lane", x1: 76, z1: 116, x2: 76, z2: 148, widthM: 9.0, bikeLane: false, surface: "concrete", name: "Maple Cottage Ln" },
-  { id: "fountain_plaza_walk", x1: 7, z1: 28, x2: 28, z2: 28, widthM: 6.0, bikeLane: false, surface: "pavers", name: "Grand Fountain Walk" },
 ];
 
 export const CAMPUS_INTERSECTIONS = [
@@ -145,9 +140,6 @@ export const CAMPUS_INTERSECTIONS = [
   { x: 0, z: -86, radiusM: 9.0, hasCrosswalk: true },
   { x: 52, z: -86, radiusM: 9.0, hasCrosswalk: true },
   { x: 156, z: -86, radiusM: 9.0, hasCrosswalk: true },
-  { x: 76, z: 116, radiusM: 8.0, hasCrosswalk: true },
-  { x: 118, z: 116, radiusM: 8.5, hasCrosswalk: true },
-  { x: 156, z: 116, radiusM: 8.5, hasCrosswalk: true },
 ];
 
 /**
@@ -167,85 +159,11 @@ export const CAMPUS_BUILDING_BLOCKS = [
   { id: "bldg_north_commons", name: "Shoreline Tech Pavilion", cx: -32, cz: -54, wx: 34, wz: 20, hy: 11.5, style: "timber" },
 ];
 
-export const HOME_BUILDINGS = [
-  {
-    id: "home_pelican_villa",
-    name: "Pelican's Home (RAJKANDIYA20)",
-    cx: 118.0,
-    cz: 162.0,
-    wx: 13.2,
-    wz: 10.2,
-    hy: 6.2,
-    garageCx: 108.5,
-    garageCz: 161.4,
-    garageWx: 6.2,
-    garageWz: 7.6,
-    garageHy: 3.6,
-    roofColor: "#C85A32",
-    wallColor: "#F5EFE6",
-    isHeroHome: true,
-  },
-  {
-    id: "home_maple_cottage",
-    name: "Maple Cottage",
-    cx: 76.0,
-    cz: 159.0,
-    wx: 10.6,
-    wz: 9.2,
-    hy: 5.6,
-    roofColor: "#4A6B82",
-    wallColor: "#EAE4D7",
-    isHeroHome: false,
-  },
-  {
-    id: "home_cedar_residence",
-    name: "Cedar Residence",
-    cx: 144.0,
-    cz: 159.0,
-    wx: 11.0,
-    wz: 9.4,
-    hy: 5.8,
-    roofColor: "#5E7153",
-    wallColor: "#EFE8DC",
-    isHeroHome: false,
-  },
-];
-
-export const GRAND_FOUNTAIN_SPEC = Object.freeze({
-  id: "grand_fountain",
-  x: 24.0,
-  z: 28.0,
-  basinRadiusM: 4.1,
-  plazaRadiusM: 12.2,
-  label: "Grand Fountain Plaza",
-});
-
-export const NORTH_SHORE_PIER_SPEC = Object.freeze({
-  id: "north_shore_pier",
-  x: 110.0,
-  z: -94.0,
-  widthM: 8.0,
-  lengthM: 20.0,
-  towerX: 110.0,
-  towerZ: -101.0,
-  towerHalfW: 2.1,
-  label: "North Shore Pier & Tower",
-});
-
-export const BOOST_ARCH_GATES = [
-  { id: "gate_home_ave", x: 92.0, z: 116.0, yaw: Math.PI * 0.5, spanM: 10.4, postHalfM: 0.48, radiusM: 3.6, label: "RAJKANDIYA20 Boost Gate East" },
-  { id: "gate_amphitheatre", x: 88.0, z: -18.0, yaw: Math.PI * 0.5, spanM: 13.4, postHalfM: 0.48, radiusM: 3.8, label: "RAJKANDIYA20 Boost Gate South" },
-  { id: "gate_charleston", x: -64.0, z: 76.0, yaw: Math.PI * 0.5, spanM: 13.4, postHalfM: 0.48, radiusM: 3.8, label: "RAJKANDIYA20 Boost Gate West" },
-];
-
 export const CAMPUS_LANDMARKS = [
   { id: "gradient_canopy", title: "Gradient Canopy & Pinwheels", x: 0, z: 126, color: "#FBBC05" },
-  { id: "pelican_home_village", title: "Pelican Home Village", x: 118, z: 146, color: "#FBBC05" },
-  { id: "grand_fountain_plaza", title: "Grand Fountain Plaza", x: 24, z: 28, color: "#34A853" },
   { id: "android_lawn", title: "Android Lawn Sculpture Park", x: -118, z: 96, color: "#34A853" },
   { id: "stan_trex_courtyard", title: "Googleplex Stan T-Rex Plaza", x: -118, z: -50, color: "#EA4335" },
   { id: "bay_view_pond", title: "Bay View Dragonscale Waterfront", x: 156, z: 22, color: "#4285F4" },
-  { id: "north_shore_pier", title: "North Shore Observation Pier", x: 110, z: -96, color: "#4285F4" },
   { id: "shoreline_amphitheatre", title: "Shoreline Amphitheatre Peaks", x: 12, z: -196, color: "#4285F4" },
 ];
 
@@ -272,16 +190,6 @@ export const JUMP_RAMPS = [
     widthM: 4.2,
     heightM: 1.42,
     slowMo: true,
-  },
-  {
-    id: "ramp_central_lawn",
-    x: 24.0,
-    z: 54.0,
-    headingYaw: 0.0,          // Central lawn kicker heading North toward Grand Fountain Plaza!
-    lengthM: 6.4,
-    widthM: 3.8,
-    heightM: 1.25,
-    slowMo: false,
   },
 ];
 
@@ -402,127 +310,6 @@ export const WAYMO_ROUTES = [
     phase: 0.428,
     waypoints: [
       { x: -115.8, z: 73.8 }, { x: -115.8, z: -15.8 }, { x: -2.2, z: -15.8 }, { x: -2.2, z: 73.8 },
-    ],
-  },
-  {
-    id: "sport_coupe_01",
-    vehicleType: "sport_coupe",
-    speedMps: 7.4,
-    turnSpeedMps: 4.0,
-    filletSetbackM: 10.5,
-    phase: 0.150,
-    waypoints: [
-      { x: 3.4, z: 72.4 }, { x: 152.6, z: 72.4 }, { x: 152.6, z: -14.4 }, { x: 3.4, z: -14.4 },
-    ],
-  },
-  {
-    id: "delivery_van_01",
-    vehicleType: "delivery_van",
-    speedMps: 5.2,
-    turnSpeedMps: 2.8,
-    filletSetbackM: 9.0,
-    phase: 0.420,
-    waypoints: [
-      { x: 3.4, z: 113.4 }, { x: 152.6, z: 113.4 }, { x: 152.6, z: 79.4 }, { x: 3.4, z: 79.4 },
-    ],
-  },
-  {
-    id: "suv_cruiser_01",
-    vehicleType: "suv_cruiser",
-    speedMps: 6.1,
-    turnSpeedMps: 3.2,
-    filletSetbackM: 10.5,
-    phase: 0.680,
-    waypoints: [
-      { x: 3.4, z: -21.4 }, { x: 152.6, z: -21.4 }, { x: 152.6, z: -82.6 }, { x: 3.4, z: -82.6 },
-    ],
-  },
-  {
-    id: "campus_bus_02",
-    vehicleType: "campus_bus",
-    speedMps: 5.5,
-    turnSpeedMps: 2.7,
-    filletSetbackM: 11.0,
-    phase: 0.720,
-    waypoints: [
-      { x: 3.4, z: 72.4 }, { x: 152.6, z: 72.4 }, { x: 152.6, z: -82.6 }, { x: 3.4, z: -82.6 },
-    ],
-  },
-];
-
-export const CAMPUS_JOBS = [
-  {
-    id: "job_commute",
-    title: "Home to Canopy Commute",
-    badge: "Commute",
-    xpReward: 250,
-    timeLimitSec: 0,
-    startX: 118.0,
-    startZ: 146.0,
-    startYaw: 0.0,
-    steps: [
-      { label: "Ride to Gradient Canopy", x: 0.0, z: 120.0, radiusM: 6.5 },
-      { label: "Park at Grand Fountain Plaza", x: 24.0, z: 36.0, radiusM: 7.0 },
-    ],
-  },
-  {
-    id: "job_espresso",
-    title: "Espresso Express Delivery",
-    badge: "Delivery",
-    xpReward: 350,
-    timeLimitSec: 75,
-    startX: -12.0,
-    startZ: 116.0,
-    startYaw: Math.PI,
-    steps: [
-      { label: "Pick up Espresso at Canopy MK", x: 0.0, z: 96.0, radiusM: 5.5 },
-      { label: "Deliver to Pelican's Home", x: 118.0, z: 146.0, radiusM: 6.5 },
-    ],
-  },
-  {
-    id: "job_tpu_rush",
-    title: "RAJKANDIYA20 Cluster Rush",
-    badge: "Express",
-    xpReward: 500,
-    timeLimitSec: 90,
-    startX: 156.0,
-    startZ: 60.0,
-    startYaw: 0.0,
-    steps: [
-      { label: "Clear Bay View Slow-Mo Ramp", x: 156.0, z: 16.0, radiusM: 7.0 },
-      { label: "Cross Corten Bridge North", x: 52.0, z: -86.0, radiusM: 7.5 },
-      { label: "Reach RAJKANDIYA20 Monument", x: 12.0, z: -176.0, radiusM: 7.5 },
-    ],
-  },
-  {
-    id: "job_explorer",
-    title: "Campus Explorer Tour",
-    badge: "Tour",
-    xpReward: 400,
-    timeLimitSec: 0,
-    startX: -96.0,
-    startZ: 76.0,
-    startYaw: 0.0,
-    steps: [
-      { label: "Visit Android Sculpture Lawn", x: -118.0, z: 86.0, radiusM: 7.0 },
-      { label: "Visit Stan T-Rex Plaza", x: -118.0, z: -36.0, radiusM: 7.0 },
-      { label: "Visit Grand Fountain Plaza", x: 24.0, z: 36.0, radiusM: 7.0 },
-      { label: "Check North Shore Pier", x: 110.0, z: -92.0, radiusM: 7.5 },
-    ],
-  },
-  {
-    id: "job_daredevil",
-    title: "Boost Gate & Stunt Run",
-    badge: "Stunts",
-    xpReward: 450,
-    timeLimitSec: 80,
-    startX: 128.0,
-    startZ: 116.0,
-    startYaw: -Math.PI * 0.5,
-    steps: [
-      { label: "Blast Home Boost Gate East", x: 92.0, z: 116.0, radiusM: 5.5 },
-      { label: "Launch Central Lawn Ramp", x: 24.0, z: 54.0, radiusM: 6.0 },
-      { label: "Blast South Boost Gate", x: 88.0, z: -18.0, radiusM: 5.5 },
     ],
   },
 ];
@@ -646,8 +433,6 @@ export const DEMO_ACTIONS = {
   TOGGLE_NOOGLER_HAT: "TOGGLE_NOOGLER_HAT",
   SET_QUALITY: "SET_QUALITY",
   USER_ACTIVITY: "USER_ACTIVITY",
-  START_JOB: "START_JOB",
-  CANCEL_JOB: "CANCEL_JOB",
 };
 
 export const DEMO_EVENTS = {
@@ -671,9 +456,6 @@ export const DEMO_EVENTS = {
   XRAY_TOGGLED: "demo:xray_toggled",
   QUALITY_CHANGED: "demo:quality_changed",
   AUTOTOUR_CHANGED: "demo:autotour_changed",
-  JOB_UPDATED: "demo:job_updated",
-  JOB_COMPLETED: "demo:job_completed",
-  COLLISION_HIT: "demo:collision_hit",
 };
 
 class DemoEventBus extends EventTarget {
@@ -872,24 +654,6 @@ export const state = {
     durationSec: c.endSec - c.startSec,
     distanceM: 0.0,
   })),
-  jobs: {
-    activeJobId: null,
-    activeJobTitle: "",
-    stepIndex: 0,
-    totalSteps: 0,
-    completedCount: 0,
-    completedIds: [],
-    xp: 0,
-    timeRemainingSec: -1,
-    targetX: null,
-    targetZ: null,
-    targetRadiusM: 6.5,
-    targetLabel: "",
-    lastCompletedTitle: "",
-    lastCompletedAtSec: -10.0,
-    lastFailedTitle: "",
-    lastFailedAtSec: -10.0,
-  },
 };
 
 /**
@@ -1523,61 +1287,6 @@ export function dispatchAction(actionType, payload = {}) {
         kinematics: state.kinematics,
         summary,
       });
-      break;
-    }
-
-    case DEMO_ACTIONS.START_JOB: {
-      const jobId = payload.jobId;
-      const job = CAMPUS_JOBS.find((j) => j.id === jobId);
-      if (!job) break;
-      const firstStep = job.steps[0];
-      state.jobs.activeJobId = job.id;
-      state.jobs.activeJobTitle = job.title;
-      state.jobs.stepIndex = 0;
-      state.jobs.totalSteps = job.steps.length;
-      state.jobs.timeRemainingSec = job.timeLimitSec > 0 ? job.timeLimitSec : -1;
-      state.jobs.targetX = firstStep ? firstStep.x : null;
-      state.jobs.targetZ = firstStep ? firstStep.z : null;
-      state.jobs.targetRadiusM = firstStep?.radiusM ?? 6.5;
-      state.jobs.targetLabel = firstStep ? firstStep.label : "";
-
-      if (state.gameMode !== "free_roam") {
-        state.gameMode = "free_roam";
-        state.currentState = "free_roam";
-        state.isAutoplay = false;
-        state.isAutoTourActive = false;
-        bus.emit(DEMO_EVENTS.FREE_ROAM_CHANGED, {
-          freeRoam: true,
-          teleport: payload.teleport !== false,
-          x: job.startX,
-          z: job.startZ,
-          yaw: job.startYaw,
-          source: "start_job",
-        });
-      } else if (payload.teleport !== false) {
-        bus.emit(DEMO_EVENTS.FREE_ROAM_CHANGED, {
-          freeRoam: true,
-          teleport: true,
-          x: job.startX,
-          z: job.startZ,
-          yaw: job.startYaw,
-          source: "start_job",
-        });
-      }
-      bus.emit(DEMO_EVENTS.JOB_UPDATED, { jobs: state.jobs, started: true });
-      break;
-    }
-
-    case DEMO_ACTIONS.CANCEL_JOB: {
-      state.jobs.activeJobId = null;
-      state.jobs.activeJobTitle = "";
-      state.jobs.stepIndex = 0;
-      state.jobs.totalSteps = 0;
-      state.jobs.timeRemainingSec = -1;
-      state.jobs.targetX = null;
-      state.jobs.targetZ = null;
-      state.jobs.targetLabel = "";
-      bus.emit(DEMO_EVENTS.JOB_UPDATED, { jobs: state.jobs, cancelled: true });
       break;
     }
 

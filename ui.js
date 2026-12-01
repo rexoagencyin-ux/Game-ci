@@ -24,12 +24,7 @@ import {
   CAMERA_MODES,
   CAMPUS_ROADS,
   CAMPUS_BUILDING_BLOCKS,
-  HOME_BUILDINGS,
-  GRAND_FOUNTAIN_SPEC,
-  NORTH_SHORE_PIER_SPEC,
-  BOOST_ARCH_GATES,
   CAMPUS_LANDMARKS,
-  CAMPUS_JOBS,
   MK_BOOST_PADS,
   DEMO_ACTIONS,
   DEMO_EVENTS,
@@ -73,9 +68,6 @@ const DISTRICT_BADGES_OFFLINE = Object.freeze({
   clip3: Object.freeze({ label: "Stan T-Rex", color: "#EA4335" }),
   clip4: Object.freeze({ label: "Bay View", color: "#4285F4" }),
   clip5: Object.freeze({ label: "Shoreline", color: "#4285F4" }),
-  home_village: Object.freeze({ label: "Pelican Home", color: "#FBBC05" }),
-  fountain: Object.freeze({ label: "Grand Fountain", color: "#34A853" }),
-  pier: Object.freeze({ label: "North Shore Pier", color: "#4285F4" }),
 });
 
 const DISTRICT_BADGES_ONLINE = Object.freeze({
@@ -84,21 +76,15 @@ const DISTRICT_BADGES_ONLINE = Object.freeze({
   clip3: Object.freeze({ label: "Stan T-Rex", color: "#34A853" }),
   clip4: Object.freeze({ label: "Bay View", color: "#34A853" }),
   clip5: Object.freeze({ label: "Shoreline", color: "#34A853" }),
-  home_village: Object.freeze({ label: "Pelican Home", color: "#34A853" }),
-  fountain: Object.freeze({ label: "Grand Fountain", color: "#34A853" }),
-  pier: Object.freeze({ label: "North Shore Pier", color: "#34A853" }),
 });
 
 // Expanded Campus Radar District Callouts (>= 11.5px CSS / >= 23px physical @ 2x DPR, 0px overlap)
 const EXPANDED_MAP_LABELS = Object.freeze([
-  Object.freeze({ clipId: "clip1", landmarkId: "gradient_canopy", text: "01 Canopy", color: "#FBBC05", dx: -4, dy: 24 }),
-  Object.freeze({ clipId: null, landmarkId: "pelican_home_village", text: "Home", color: "#FBBC05", dx: 0, dy: 21 }),
-  Object.freeze({ clipId: null, landmarkId: "grand_fountain_plaza", text: "Fountain", color: "#34A853", dx: 4, dy: -20 }),
-  Object.freeze({ clipId: "clip2", landmarkId: "android_lawn", text: "02 Android", color: "#34A853", dx: 2, dy: 24 }),
-  Object.freeze({ clipId: "clip3", landmarkId: "stan_trex_courtyard", text: "03 T-Rex", color: "#EA4335", dx: -6, dy: -22 }),
-  Object.freeze({ clipId: "clip4", landmarkId: "bay_view_pond", text: "04 Bay View", color: "#4285F4", dx: -8, dy: -24 }),
-  Object.freeze({ clipId: null, landmarkId: "north_shore_pier", text: "Pier", color: "#38BDF8", dx: 12, dy: -18 }),
-  Object.freeze({ clipId: "clip5", landmarkId: "shoreline_amphitheatre", text: "05 Shoreline", color: "#4285F4", dx: 0, dy: -23 }),
+  Object.freeze({ clipId: "clip1", landmarkIndex: 0, text: "01 Canopy", color: "#FBBC05", dx: 10, dy: 28 }),
+  Object.freeze({ clipId: "clip2", landmarkIndex: 1, text: "02 Android", color: "#34A853", dx: 2, dy: 24 }),
+  Object.freeze({ clipId: "clip3", landmarkIndex: 2, text: "03 T-Rex", color: "#EA4335", dx: -6, dy: -22 }),
+  Object.freeze({ clipId: "clip4", landmarkIndex: 3, text: "04 Bay View", color: "#4285F4", dx: -8, dy: -24 }),
+  Object.freeze({ clipId: "clip5", landmarkIndex: 4, text: "05 Shoreline", color: "#4285F4", dx: 0, dy: -23 }),
 ]);
 
 // Isotropic North-Up cartographic projection for Compact (168px) & Expanded (316px) Campus Radar
@@ -413,24 +399,8 @@ export function initUI() {
   const btnTouchBrake = document.getElementById("btn-touch-brake");
   const btnTouchRace = document.getElementById("btn-touch-race");
 
-  // 8. Missions / Jobs HUD Elements
-  const jobsHudWrap = document.getElementById("jobs-hud-wrap");
-  const btnJobsMenu = document.getElementById("btn-jobs-menu");
-  const jobsXpPill = document.getElementById("jobs-xp-pill");
-  const jobsActiveCard = document.getElementById("jobs-active-card");
-  const jobsActiveTitle = document.getElementById("jobs-active-title");
-  const jobsActiveStep = document.getElementById("jobs-active-step");
-  const btnCancelJob = document.getElementById("btn-cancel-job");
-  const jobsActiveTarget = document.getElementById("jobs-active-target");
-  const jobsActiveDist = document.getElementById("jobs-active-dist");
-  const jobsActiveTimer = document.getElementById("jobs-active-timer");
-  const jobsPopover = document.getElementById("jobs-popover");
-  const jobsPopoverCount = document.getElementById("jobs-popover-count");
-  const jobsPopoverList = document.getElementById("jobs-popover-list");
-
   let isMinimapExpanded = parseInitialExpandedMapFlag();
   let isCamPopoverOpen = false;
-  let isJobsPopoverOpen = false;
   const expandedLabelHitBoxes = [];
   const lastDomClickMeta = { demoId: null, simTime: -999, frameCount: -999 };
   let lastHopSimTime = -999;
@@ -505,14 +475,6 @@ export function initUI() {
     touchRightPressed: false,
     touchBrakePressed: false,
     touchRacePressed: false,
-    jobsXp: -1,
-    jobsActiveId: "",
-    jobsStepIdx: -1,
-    jobsTotalSteps: -1,
-    jobsDistM: -1,
-    jobsTimerSec: -999,
-    jobsTargetLabel: "",
-    jobsCompletedCount: -1,
   };
 
   const activeSteerPointers = new Map();
@@ -699,9 +661,6 @@ export function initUI() {
     if (state.gameMode === "free_roam") {
       const px = Number(state.playerX) || 0;
       const pz = Number(state.playerZ) || 0;
-      if (px >= 60 && pz >= 122) return map.home_village;
-      if (Math.hypot(px - 24, pz - 28) <= 22) return map.fountain;
-      if (Math.hypot(px - 110, pz + 96) <= 18) return map.pier;
       if (pz < -102) return map.clip5;
       if (px > 82) return map.clip4;
       if (px < -48 && pz < 26) return map.clip3;
@@ -835,21 +794,6 @@ export function initUI() {
   function syncEventCallout(tpusCollectedArg, totalTpusArg) {
     if (!eventCallout || !eventCalloutText) return;
 
-    const jobs = state.jobs;
-    const nowSec = Number(state.elapsedTime) || 0;
-    const jobCompletedRecently =
-      jobs &&
-      jobs.lastCompletedTitle &&
-      jobs.lastCompletedAtSec >= 0 &&
-      nowSec - jobs.lastCompletedAtSec >= 0 &&
-      nowSec - jobs.lastCompletedAtSec < 3.2;
-    const jobFailedRecently =
-      jobs &&
-      jobs.lastFailedTitle &&
-      jobs.lastFailedAtSec >= 0 &&
-      nowSec - jobs.lastFailedAtSec >= 0 &&
-      nowSec - jobs.lastFailedAtSec < 3.0;
-
     const inSlowMo =
       Boolean(state.inSlowMoJump) ||
       state.directorShotLabel === "SLOW MOTION" ||
@@ -857,11 +801,9 @@ export function initUI() {
     const isBoost = Number(state.boostRemainingSec) > 0.05;
     const isOnline = Boolean(state.clusterOnline);
 
-    // Numeric state code: 0 = hidden, 1 = slowmo, 2 = online, 3 = boost, 4 = job done, 5 = job failed
+    // Numeric state code: 0 = hidden, 1 = slowmo, 2 = online, 3 = boost
     let calloutCode = 0;
-    if (jobCompletedRecently) calloutCode = 4;
-    else if (jobFailedRecently) calloutCode = 5;
-    else if (inSlowMo) calloutCode = 1;
+    if (inSlowMo) calloutCode = 1;
     else if (isOnline) calloutCode = 2;
     else if (isBoost) calloutCode = 3;
 
@@ -873,14 +815,7 @@ export function initUI() {
 
     const tc = tpusCollectedArg !== undefined ? tpusCollectedArg : state.tpusCollected | 0;
     const tt = totalTpusArg !== undefined ? totalTpusArg : state.totalTpus | 0;
-    const tpusKey =
-      calloutCode === 2
-        ? tc * 1024 + tt
-        : calloutCode === 4
-          ? (jobs?.xp | 0) * 32 + (jobs?.completedCount | 0)
-          : calloutCode === 5
-            ? Math.round((jobs?.lastFailedAtSec || 0) * 10)
-            : 0;
+    const tpusKey = calloutCode === 2 ? tc * 1024 + tt : 0;
 
     if (calloutCode === domCache.calloutCode && tpusKey === domCache.calloutTpusKey) {
       return;
@@ -895,22 +830,16 @@ export function initUI() {
     }
 
     const text =
-      calloutCode === 4
-        ? `MISSION COMPLETE · ${jobs.lastCompletedTitle.toUpperCase()}`
-        : calloutCode === 5
-          ? `MISSION TIMED OUT · ${jobs.lastFailedTitle.toUpperCase()}`
-          : calloutCode === 1
-            ? "SLOW MOTION"
-            : calloutCode === 2
-              ? `SUPERCLUSTER ONLINE · ${tc} / ${tt}`
-              : "TURBO BOOST";
+      calloutCode === 1
+        ? "SLOW MOTION"
+        : calloutCode === 2
+          ? `SUPERCLUSTER ONLINE · ${tc} / ${tt}`
+          : "ESPRESSO BOOST";
 
     eventCallout.classList.remove("is-hidden");
     eventCallout.removeAttribute("hidden");
     eventCallout.classList.toggle("is-boost", calloutCode === 3);
     eventCallout.classList.toggle("is-online", calloutCode === 2);
-    eventCallout.classList.toggle("is-job", calloutCode === 4);
-    eventCallout.classList.toggle("is-job-fail", calloutCode === 5);
     if (eventCalloutText.textContent !== text) {
       eventCalloutText.textContent = text;
     }
@@ -989,31 +918,6 @@ export function initUI() {
       ctx.stroke();
     }
 
-    // 3B. Pelican Home Village Residences & Garages
-    if (Array.isArray(HOME_BUILDINGS)) {
-      for (let i = 0; i < HOME_BUILDINGS.length; i++) {
-        const hb = HOME_BUILDINGS[i];
-        const hx = worldToMapX(hb.cx - hb.wx * 0.5, mapCssSize);
-        const hy = worldToMapY(hb.cz - hb.wz * 0.5, mapCssSize);
-        const hw = Math.max(4 * k, hb.wx * mapScale);
-        const hh = Math.max(4 * k, hb.wz * mapScale);
-        ctx.fillStyle = hb.isHeroHome ? "rgba(251, 188, 5, 0.34)" : "rgba(245, 158, 11, 0.20)";
-        ctx.strokeStyle = hb.isHeroHome ? "#FBBC05" : "rgba(251, 191, 36, 0.55)";
-        ctx.beginPath();
-        safeRoundRect(ctx, hx, hy, hw, hh, 1.6 * k);
-        ctx.fill();
-        ctx.stroke();
-        if (hb.isHeroHome && hb.garageWx) {
-          const gx = worldToMapX(hb.garageCx - hb.garageWx * 0.5, mapCssSize);
-          const gy = worldToMapY(hb.garageCz - hb.garageWz * 0.5, mapCssSize);
-          ctx.beginPath();
-          safeRoundRect(ctx, gx, gy, Math.max(2.5 * k, hb.garageWx * mapScale), Math.max(2.5 * k, hb.garageWz * mapScale), 1.0 * k);
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-    }
-
     ctx.beginPath();
     ctx.arc(worldToMapX(0, mapCssSize), worldToMapY(146, mapCssSize), 19 * mapScale, 0, TWO_PI);
     ctx.fill();
@@ -1025,43 +929,6 @@ export function initUI() {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // 3C. Grand Fountain Plaza & North Shore Pier
-    if (GRAND_FOUNTAIN_SPEC) {
-      const fx = worldToMapX(GRAND_FOUNTAIN_SPEC.x, mapCssSize);
-      const fy = worldToMapY(GRAND_FOUNTAIN_SPEC.z, mapCssSize);
-      ctx.fillStyle = "rgba(194, 120, 78, 0.45)";
-      ctx.strokeStyle = "rgba(234, 179, 138, 0.45)";
-      ctx.beginPath();
-      ctx.arc(fx, fy, GRAND_FOUNTAIN_SPEC.plazaRadiusM * mapScale, 0, TWO_PI);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(56, 189, 248, 0.52)";
-      ctx.strokeStyle = "#38BDF8";
-      ctx.beginPath();
-      ctx.arc(fx, fy, Math.max(2.5 * k, GRAND_FOUNTAIN_SPEC.basinRadiusM * mapScale), 0, TWO_PI);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    if (NORTH_SHORE_PIER_SPEC) {
-      const px = worldToMapX(NORTH_SHORE_PIER_SPEC.x - NORTH_SHORE_PIER_SPEC.widthM * 0.5, mapCssSize);
-      const py = worldToMapY(NORTH_SHORE_PIER_SPEC.z - NORTH_SHORE_PIER_SPEC.lengthM * 0.5, mapCssSize);
-      ctx.fillStyle = "rgba(180, 122, 68, 0.78)";
-      ctx.strokeStyle = "rgba(234, 179, 138, 0.58)";
-      ctx.beginPath();
-      safeRoundRect(
-        ctx,
-        px,
-        py,
-        Math.max(3.2 * k, NORTH_SHORE_PIER_SPEC.widthM * mapScale),
-        Math.max(5.5 * k, NORTH_SHORE_PIER_SPEC.lengthM * mapScale),
-        1.2 * k
-      );
-      ctx.fill();
-      ctx.stroke();
-    }
 
     // 4A. Four Campus Plazas (Warm Terracotta/Sandstone)
     ctx.fillStyle = "rgba(194, 120, 78, 0.56)";
@@ -1207,21 +1074,6 @@ export function initUI() {
       ctx.arc(lx, ly, 3.6 * k, 0, TWO_PI);
       ctx.stroke();
     }
-
-    // 6B. RAJKANDIYA20 Turbo Boost Arch Gates
-    if (Array.isArray(BOOST_ARCH_GATES)) {
-      for (let i = 0; i < BOOST_ARCH_GATES.length; i++) {
-        const g = BOOST_ARCH_GATES[i];
-        const gx = worldToMapX(g.x, mapCssSize);
-        const gy = worldToMapY(g.z, mapCssSize);
-        ctx.strokeStyle = "#38BDF8";
-        ctx.lineWidth = 2.0 * k;
-        ctx.beginPath();
-        ctx.moveTo(gx - 3.0 * k, gy);
-        ctx.lineTo(gx + 3.0 * k, gy);
-        ctx.stroke();
-      }
-    }
   }
 
   function drawCampusMinimap(force = false, nowMsInput) {
@@ -1307,7 +1159,7 @@ export function initUI() {
       );
     }
 
-    // 8. Live Autonomous Waymo SUVs, Sport Coupes, Delivery Vans, SUVs & Campus Buses
+    // 8. Live Autonomous Waymo SUVs & Shuttles (`state.waymoPositions`)
     if (Array.isArray(state.waymoPositions)) {
       const vScale = isMinimapExpanded ? 1.4 : 1.0;
       for (let i = 0; i < state.waymoPositions.length; i++) {
@@ -1318,61 +1170,14 @@ export function initUI() {
           ctx.strokeStyle = "rgba(245, 158, 11, 0.80)";
           ctx.lineWidth = 1.2 * vScale;
           ctx.beginPath();
-          ctx.arc(vx, vy, 3.6 * vScale, 0, TWO_PI);
+          ctx.arc(vx, vy, 3.4 * vScale, 0, TWO_PI);
           ctx.stroke();
         }
-        const vType = v.type || "waymo";
-        ctx.fillStyle =
-          vType === "sport_coupe"
-            ? "#EF4444"
-            : vType === "delivery_van"
-              ? "#FBBF24"
-              : vType === "suv_cruiser"
-                ? "#2DD4BF"
-                : vType === "campus_bus" || vType === "shuttle"
-                  ? "#93C5FD"
-                  : "#F8FAFC";
-        const rDot = vType === "campus_bus" || vType === "shuttle" ? 2.5 : vType === "delivery_van" ? 2.2 : 1.9;
+        ctx.fillStyle = v.type === "shuttle" ? "#93C5FD" : "#F8FAFC";
         ctx.beginPath();
-        ctx.arc(vx, vy, rDot * vScale, 0, TWO_PI);
+        ctx.arc(vx, vy, (v.type === "shuttle" ? 2.3 : 1.9) * vScale, 0, TWO_PI);
         ctx.fill();
       }
-    }
-
-    // 8B. Active Mission Waypoint Beacon & Route Guide Line
-    const activeJob = state.jobs;
-    if (
-      activeJob &&
-      activeJob.activeJobId &&
-      Number.isFinite(activeJob.targetX) &&
-      Number.isFinite(activeJob.targetZ)
-    ) {
-      const tx = worldToMapX(activeJob.targetX, mapCssSize);
-      const ty = worldToMapY(activeJob.targetZ, mapCssSize);
-      const pXNow = worldToMapX(Number(state.playerX) || 0, mapCssSize);
-      const pYNow = worldToMapY(Number(state.playerZ) || 0, mapCssSize);
-      ctx.save();
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.72)";
-      ctx.lineWidth = 1.5 * k;
-      if (typeof ctx.setLineDash === "function") ctx.setLineDash([4 * k, 4 * k]);
-      ctx.beginPath();
-      ctx.moveTo(pXNow, pYNow);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-      if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
-
-      const ringR = (5.0 + pulse * 3.0) * (isMinimapExpanded ? 1.35 : 1.0);
-      ctx.strokeStyle = "#FBBF24";
-      ctx.lineWidth = 1.6 * k;
-      ctx.beginPath();
-      ctx.arc(tx, ty, ringR, 0, TWO_PI);
-      ctx.stroke();
-
-      ctx.fillStyle = "#38BDF8";
-      ctx.beginPath();
-      ctx.arc(tx, ty, 3.0 * (isMinimapExpanded ? 1.3 : 1.0), 0, TWO_PI);
-      ctx.fill();
-      ctx.restore();
     }
 
     // 9. Expanded Mode Pill-Backed District Callout Labels (11.5px CSS / 23px Physical @ 2x DPR)
@@ -1385,7 +1190,7 @@ export function initUI() {
 
       for (let i = 0; i < EXPANDED_MAP_LABELS.length; i++) {
         const item = EXPANDED_MAP_LABELS[i];
-        const lm = CAMPUS_LANDMARKS.find((l) => l.id === item.landmarkId);
+        const lm = CAMPUS_LANDMARKS[item.landmarkIndex];
         if (!lm) continue;
         const pinX = worldToMapX(lm.x, mapCssSize);
         const pinY = worldToMapY(lm.z, mapCssSize);
@@ -1397,9 +1202,7 @@ export function initUI() {
         const ry = cy - pillH * 0.5;
 
         const isActiveDistrict =
-          Boolean(item.clipId) &&
-          state.gameMode !== "free_roam" &&
-          state.activeClipId === item.clipId;
+          state.gameMode !== "free_roam" && state.activeClipId === item.clipId;
 
         ctx.strokeStyle = item.color;
         ctx.lineWidth = 1.15;
@@ -1421,8 +1224,6 @@ export function initUI() {
 
         expandedLabelHitBoxes.push({
           clipId: item.clipId,
-          wx: lm.x,
-          wz: lm.z,
           x1: rx - 3,
           y1: ry - 3,
           x2: rx + pillW + 3,
@@ -2111,7 +1912,6 @@ export function initUI() {
 
     syncNooglerHatButton();
     syncMobileControlPressedStates();
-    syncJobsHud();
 
     // 4. Section 8: Check 1.5s Auto-Pilot Idle Cursor Hide
     syncCursorIdleState(nowMs);
@@ -2127,169 +1927,10 @@ export function initUI() {
     }
   }
 
-  function syncJobsPopoverItems() {
-    if (!jobsPopoverList || !Array.isArray(CAMPUS_JOBS)) return;
-    if (jobsPopoverList.childElementCount === 0) {
-      for (let i = 0; i < CAMPUS_JOBS.length; i++) {
-        const job = CAMPUS_JOBS[i];
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "job-item-btn";
-        btn.dataset.jobId = job.id;
-        btn.dataset.demoId = `start-job-${job.id}`;
-
-        const row = document.createElement("div");
-        row.className = "job-item-row";
-        const titleEl = document.createElement("span");
-        titleEl.className = "job-item-title";
-        titleEl.textContent = job.title;
-        const xpEl = document.createElement("span");
-        xpEl.className = "job-item-xp tabular-nums";
-        xpEl.textContent = `+${job.xpReward} XP`;
-        row.appendChild(titleEl);
-        row.appendChild(xpEl);
-
-        const sub = document.createElement("div");
-        sub.className = "job-item-sub";
-        const badgeEl = document.createElement("span");
-        badgeEl.textContent = `${job.badge} · ${job.steps.length} stops`;
-        const limitEl = document.createElement("span");
-        limitEl.textContent = job.timeLimitSec > 0 ? `${job.timeLimitSec}s` : "No limit";
-        sub.appendChild(badgeEl);
-        sub.appendChild(limitEl);
-
-        btn.appendChild(row);
-        btn.appendChild(sub);
-        btn.addEventListener("click", () => {
-          setJobsPopoverOpen(false);
-          dispatchAction(DEMO_ACTIONS.START_JOB, { jobId: job.id, source: "ui" });
-        });
-        jobsPopoverList.appendChild(btn);
-      }
-    }
-
-    const activeId = state.jobs?.activeJobId || "";
-    const completedIds = Array.isArray(state.jobs?.completedIds) ? state.jobs.completedIds : [];
-    const items = jobsPopoverList.children;
-    for (let i = 0; i < items.length; i++) {
-      const btn = items[i];
-      const jid = btn.dataset.jobId;
-      btn.classList.toggle("is-active", jid === activeId);
-      btn.classList.toggle("is-done", completedIds.includes(jid));
-    }
-    if (jobsPopoverCount) {
-      jobsPopoverCount.textContent = `${completedIds.length} / ${CAMPUS_JOBS.length}`;
-    }
-  }
-
-  function setJobsPopoverOpen(forceBool) {
-    isJobsPopoverOpen = typeof forceBool === "boolean" ? forceBool : !isJobsPopoverOpen;
-    if (isJobsPopoverOpen) {
-      syncJobsPopoverItems();
-    }
-    if (jobsPopover) {
-      jobsPopover.classList.toggle("is-open", isJobsPopoverOpen);
-      if (isJobsPopoverOpen) {
-        jobsPopover.removeAttribute("hidden");
-      } else {
-        jobsPopover.setAttribute("hidden", "");
-      }
-    }
-    if (btnJobsMenu) {
-      btnJobsMenu.classList.toggle("is-open", isJobsPopoverOpen);
-      btnJobsMenu.setAttribute("aria-expanded", isJobsPopoverOpen ? "true" : "false");
-    }
-    return isJobsPopoverOpen;
-  }
-
-  function syncJobsHud() {
-    const jobs = state.jobs;
-    if (!jobs) return;
-    const xpVal = jobs.xp | 0;
-    if (jobsXpPill && xpVal !== domCache.jobsXp) {
-      domCache.jobsXp = xpVal;
-      jobsXpPill.textContent = `${xpVal} XP`;
-    }
-
-    const activeId = jobs.activeJobId || "";
-    const hasActive = Boolean(activeId);
-    if (activeId !== domCache.jobsActiveId) {
-      domCache.jobsActiveId = activeId;
-      if (jobsActiveCard) {
-        jobsActiveCard.classList.toggle("is-hidden", !hasActive);
-        if (hasActive) {
-          jobsActiveCard.removeAttribute("hidden");
-        } else {
-          jobsActiveCard.setAttribute("hidden", "");
-        }
-      }
-      if (jobsActiveTitle) {
-        jobsActiveTitle.textContent = jobs.activeJobTitle || "Mission";
-      }
-      if (isJobsPopoverOpen) {
-        syncJobsPopoverItems();
-      }
-    }
-
-    const completedCount = jobs.completedCount | 0;
-    if (completedCount !== domCache.jobsCompletedCount) {
-      domCache.jobsCompletedCount = completedCount;
-      if (isJobsPopoverOpen) {
-        syncJobsPopoverItems();
-      }
-    }
-
-    if (!hasActive) return;
-
-    const stepNum = (jobs.stepIndex | 0) + 1;
-    const totalSteps = jobs.totalSteps | 0;
-    if (
-      jobsActiveStep &&
-      (stepNum !== domCache.jobsStepIdx || totalSteps !== domCache.jobsTotalSteps)
-    ) {
-      domCache.jobsStepIdx = stepNum;
-      domCache.jobsTotalSteps = totalSteps;
-      jobsActiveStep.textContent = `${Math.min(stepNum, Math.max(1, totalSteps))}/${totalSteps}`;
-    }
-
-    const targetLabel = jobs.targetLabel || "Reach waypoint";
-    if (jobsActiveTarget && targetLabel !== domCache.jobsTargetLabel) {
-      domCache.jobsTargetLabel = targetLabel;
-      jobsActiveTarget.textContent = targetLabel;
-    }
-
-    if (jobsActiveDist && Number.isFinite(jobs.targetX) && Number.isFinite(jobs.targetZ)) {
-      const distM = Math.max(
-        0,
-        Math.round(Math.hypot(jobs.targetX - (Number(state.playerX) || 0), jobs.targetZ - (Number(state.playerZ) || 0)))
-      );
-      if (distM !== domCache.jobsDistM) {
-        domCache.jobsDistM = distM;
-        jobsActiveDist.textContent = `${distM} m`;
-      }
-    }
-
-    if (jobsActiveTimer) {
-      const rem = Number(jobs.timeRemainingSec);
-      const timerKey = rem >= 0 ? Math.ceil(rem) : -1;
-      if (timerKey !== domCache.jobsTimerSec) {
-        domCache.jobsTimerSec = timerKey;
-        if (timerKey < 0) {
-          jobsActiveTimer.textContent = "No limit";
-          jobsActiveTimer.classList.remove("is-urgent");
-        } else {
-          jobsActiveTimer.textContent = `${timerKey}s`;
-          jobsActiveTimer.classList.toggle("is-urgent", timerKey <= 15);
-        }
-      }
-    }
-  }
-
   function performFullReset() {
     lastHopSimTime = -999;
     clearAllTouchControls();
     setCamPopoverOpen(false);
-    setJobsPopoverOpen(false);
     dispatchAction(DEMO_ACTIONS.TRIGGER_RESET);
     prevSimMs = (Number(state.elapsedTime) || 0) * 1000;
   }
@@ -2340,28 +1981,10 @@ export function initUI() {
     });
   }
 
-  if (btnJobsMenu) {
-    btnJobsMenu.addEventListener("click", (e) => {
-      e.stopPropagation();
-      recordDomClick("toggle-jobs-menu");
-      setJobsPopoverOpen();
-    });
-  }
-
-  if (btnCancelJob) {
-    btnCancelJob.addEventListener("click", (e) => {
-      e.stopPropagation();
-      dispatchAction(DEMO_ACTIONS.CANCEL_JOB, { source: "ui" });
-    });
-  }
-
   if (typeof document !== "undefined") {
     document.addEventListener("pointerdown", (e) => {
       if (isCamPopoverOpen && camDropdownWrap && !camDropdownWrap.contains(e.target)) {
         setCamPopoverOpen(false);
-      }
-      if (isJobsPopoverOpen && jobsHudWrap && !jobsHudWrap.contains(e.target)) {
-        setJobsPopoverOpen(false);
       }
     });
   }
@@ -2422,36 +2045,23 @@ export function initUI() {
           (b) => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2
         );
         if (hitBox) {
-          if (hitBox.clipId) {
-            dispatchAction(DEMO_ACTIONS.SET_STATE, { state: hitBox.clipId, source: "minimap" });
-          } else {
-            const snapped = projectToNearestRoad(hitBox.wx, hitBox.wz);
-            state.inGym = false;
-            state.onTrainerStand = false;
-            state.glassShattered = true;
-            dispatchAction(DEMO_ACTIONS.SET_FREE_ROAM, {
-              enabled: true,
-              source: "minimap",
-              teleport: true,
-              x: snapped.x,
-              z: snapped.z,
-              yaw: snapped.yaw,
-            });
-            drawCampusMinimap(true);
-          }
+          dispatchAction(DEMO_ACTIONS.SET_STATE, { state: hitBox.clipId, source: "minimap" });
           return;
         }
       }
 
-      // 2. Hit test near the 5 district chapter spawns
+      // 2. Hit test near the 5 district landmarks / chapter spawns
       const targetWorld = mapToWorld(mx, my, mapCssSize);
       let bestClip = null;
-      let bestDist = 34.0;
+      let bestDist = 42.0;
       for (let i = 0; i < CAMPUS_CLIPS.length; i++) {
         const clip = CAMPUS_CLIPS[i];
+        const lm = CAMPUS_LANDMARKS[i];
+        const dLm = lm ? Math.hypot(targetWorld.x - lm.x, targetWorld.z - lm.z) : Infinity;
         const dSpawn = Math.hypot(targetWorld.x - clip.spawnX, targetWorld.z - clip.spawnZ);
-        if (dSpawn < bestDist) {
-          bestDist = dSpawn;
+        const d = Math.min(dLm, dSpawn);
+        if (d < bestDist) {
+          bestDist = d;
           bestClip = clip;
         }
       }
@@ -2710,25 +2320,6 @@ export function initUI() {
     }
   });
 
-  bus.addEventListener(DEMO_EVENTS.JOB_UPDATED, () => {
-    syncJobsHud();
-    syncEventCallout();
-    if (state.minimapVisible) {
-      drawCampusMinimap(true);
-    }
-  });
-
-  bus.addEventListener(DEMO_EVENTS.JOB_COMPLETED, () => {
-    syncJobsHud();
-    syncEventCallout();
-    if (isJobsPopoverOpen) {
-      syncJobsPopoverItems();
-    }
-    if (state.minimapVisible) {
-      drawCampusMinimap(true);
-    }
-  });
-
   bus.addEventListener(DEMO_EVENTS.STATS_UPDATED, (e) => {
     if (state.gameMode !== lastRenderedGameMode || state.currentState !== lastRenderedState) {
       syncModeAndChapterPills();
@@ -2747,8 +2338,6 @@ export function initUI() {
     syncXrayCard();
     syncNooglerHatButton();
     syncMobileControlPressedStates();
-    syncJobsPopoverItems();
-    syncJobsHud();
     const summary = deriveTourSummary(state.segmentLedger, state.kinematics, state.tpuLedger);
     renderTelemetry(summary, true);
     scheduleLiveCursorIdleCheck();

@@ -30,10 +30,6 @@
 import {
   CAMPUS_ROADS,
   CAMPUS_BUILDING_BLOCKS,
-  HOME_BUILDINGS,
-  GRAND_FOUNTAIN_SPEC,
-  NORTH_SHORE_PIER_SPEC,
-  BOOST_ARCH_GATES,
   JUMP_RAMPS,
   LANDING_RAMPS,
   MK_BOOST_PADS,
@@ -229,7 +225,6 @@ const ACTIVE_ASPHALT_SEGMENTS = Object.freeze([
   { id: "charleston_rd", x1: -195.0, z1: 76.0, x2: 164.0, z2: 76.0, halfW: 7.0 },
   { id: "amphitheatre_pkwy", x1: -195.0, z1: -18.0, x2: 164.0, z2: -18.0, halfW: 7.0 },
   { id: "gradient_driveway", x1: -56.0, z1: 116.0, x2: 56.0, z2: 116.0, halfW: 5.25 },
-  { id: "home_avenue", x1: 56.0, z1: 116.0, x2: 156.0, z2: 116.0, halfW: 5.25 },
   { id: "north_creek_connector", x1: -7.0, z1: -86.0, x2: 164.0, z2: -86.0, halfW: 5.75 },
   { id: "shoreline_blvd", x1: 0.0, z1: 121.25, x2: 0.0, z2: -86.0, halfW: 7.0 },
   { id: "west_campus_ave", x1: -118.0, z1: 86.6, x2: -118.0, z2: -11.0, halfW: 6.5 },
@@ -506,54 +501,15 @@ export function isCampusGrassAllowedAt(x, z, options = {}) {
   if (rStan >= 13.25 && rStan <= 19.85) return false;
   if (rStan >= 13.25 && Math.abs(x + 118.0) <= 6.2 && z >= -82.0 && z <= -18.0) return false;
 
-  // Shoreline Amphitheatre Concourse, RAJKANDIYA20 Monument, Medallion, Meadow Paver Path & Tensile Bowl
+  // Shoreline Amphitheatre Concourse, Gemini 4 Carbon Monument, Medallion, Meadow Paver Path & Tensile Bowl
   if (Math.hypot(x - 14.0, z + 188.0) < 26.8) return false;
   if (Math.hypot(x - 12.0, z + 208.0) < 25.0) return false;
   if (x >= -12.0 && x <= 10.0 && z >= -186.5 && z <= -178.5) return false;
 
   // Bay View Waterfront Promenade, Bay View Canopy Pavilion (Main + North islands) & West Solar EV Carport
-  if (Math.abs(x - 156.0) <= 8.6 && z >= -88.0 && z <= 118.5) return false;
+  if (Math.abs(x - 156.0) <= 8.6 && z >= -88.0 && z <= 112.5) return false;
   if (x >= 176.5 && x <= 233.5 && z >= -48.5 && z <= 70.5) return false;
   if (Math.abs(x + 162.0) < 19.8 && Math.abs(z - 28.0) < 21.8) return false;
-
-  // Grand Fountain Plaza & Cafe Terrace
-  if (Math.hypot(x - GRAND_FOUNTAIN_SPEC.x, z - GRAND_FOUNTAIN_SPEC.z) < GRAND_FOUNTAIN_SPEC.plazaRadiusM + 0.6) return false;
-
-  // North Shore Observation Pier & Approach Walk
-  if (
-    Math.abs(x - NORTH_SHORE_PIER_SPEC.x) <= NORTH_SHORE_PIER_SPEC.widthM * 0.5 + 1.2 &&
-    z >= -NORTH_SHORE_PIER_SPEC.lengthM - 84.0 &&
-    z <= -84.0
-  ) {
-    return false;
-  }
-
-  // Pelican Home Village Houses, Garages, Driveways & Front Porches
-  for (let i = 0; i < HOME_BUILDINGS.length; i++) {
-    const hb = HOME_BUILDINGS[i];
-    if (Math.abs(x - hb.cx) < hb.wx * 0.5 + 2.2 && Math.abs(z - hb.cz) < hb.wz * 0.5 + 3.6) return false;
-    if (
-      hb.garageCx !== undefined &&
-      Math.abs(x - hb.garageCx) < (hb.garageWx || 6.2) * 0.5 + 1.6 &&
-      z >= hb.garageCz - (hb.garageWz || 7.6) * 0.5 - 10.0 &&
-      z <= hb.garageCz + (hb.garageWz || 7.6) * 0.5 + 1.6
-    ) {
-      return false;
-    }
-  }
-
-  // Boost Arch Gate Pillars
-  for (let i = 0; i < BOOST_ARCH_GATES.length; i++) {
-    const g = BOOST_ARCH_GATES[i];
-    const rx = Math.cos(g.yaw);
-    const rz = Math.sin(g.yaw);
-    const halfS = g.spanM * 0.5;
-    for (const sgn of [-1, 1]) {
-      if (Math.hypot(x - (g.x + rx * sgn * halfS), z - (g.z + rz * sgn * halfS)) < 1.35) {
-        return false;
-      }
-    }
-  }
 
   // Campus Building Blocks (+1.80m foundation collar margin)
   for (let i = 0; i < CAMPUS_BUILDING_BLOCKS.length; i++) {

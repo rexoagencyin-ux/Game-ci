@@ -387,16 +387,6 @@ export class GameAudioEngine {
       if (this._disposed) return;
       this.triggerUiClick();
     });
-
-    this._addBusListener(DEMO_EVENTS.COLLISION_HIT, (e) => {
-      if (this._disposed) return;
-      this.playCollisionHit(e.detail?.impactSpeed || 3.0);
-    });
-
-    this._addBusListener(DEMO_EVENTS.JOB_COMPLETED, () => {
-      if (this._disposed) return;
-      this.playJobComplete();
-    });
   }
 
   _ensureContext() {
@@ -3032,72 +3022,6 @@ export class GameAudioEngine {
       g.connect(this.preMasterGain);
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
-    }
-  }
-
-  /**
-   * Solid obstacle collision thud (`playCollisionHit`) scaled by impact speed.
-   */
-  playCollisionHit(impactSpeed = 3.0) {
-    if (this._disposed) return;
-    if (!this._shouldFireDedupe("collision_hit", 280.0)) return;
-    if (!this.enabled) return;
-    if (!this.ctx) this._ensureContext();
-    this.ensureResumed();
-    if (!this.ctx || !this.preMasterGain) return;
-
-    const now = this.ctx.currentTime;
-    const scale = clamp((Number(impactSpeed) || 3.0) / 8.0, 0.35, 1.15);
-
-    const osc = this.ctx.createOscillator();
-    const lp = this.ctx.createBiquadFilter();
-    const g = this.ctx.createGain();
-    osc.type = "triangle";
-    setParamAt(osc.frequency, 145.0, now);
-    expRampParam(osc.frequency, 46.0, now + 0.14);
-
-    lp.type = "lowpass";
-    setParamAt(lp.frequency, 420.0, now);
-
-    setParamAt(g.gain, MIN_EXP_VAL, now);
-    linRampParam(g.gain, safeExpVal(0.24 * scale), now + MIN_ATTACK_SEC);
-    expRampParam(g.gain, MIN_EXP_VAL, now + 0.16);
-
-    osc.connect(lp);
-    lp.connect(g);
-    g.connect(this.preMasterGain);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  }
-
-  /**
-   * Bright upward arpeggio chime on mission / job completion (`playJobComplete`).
-   */
-  playJobComplete() {
-    if (this._disposed) return;
-    if (!this._shouldFireDedupe("job_complete", 400.0)) return;
-    if (!this.enabled) return;
-    if (!this.ctx) this._ensureContext();
-    this.ensureResumed();
-    if (!this.ctx || !this.preMasterGain) return;
-
-    const now = this.ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.50];
-    for (let i = 0; i < notes.length; i++) {
-      const t0 = now + i * 0.065;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = "triangle";
-      setParamAt(osc.frequency, notes[i], t0);
-
-      setParamAt(g.gain, MIN_EXP_VAL, t0);
-      linRampParam(g.gain, 0.11, t0 + 0.015);
-      expRampParam(g.gain, MIN_EXP_VAL, t0 + 0.42);
-
-      osc.connect(g);
-      g.connect(this.preMasterGain);
-      osc.start(t0);
-      osc.stop(t0 + 0.45);
     }
   }
 

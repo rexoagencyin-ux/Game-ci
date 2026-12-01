@@ -155,34 +155,44 @@ function detectSoftwareWebGLRenderer() {
  */
 async function parseInlineGlbScene(loader, decodeFn, slug = "") {
   let raw = null;
-  // Try local decodeFn first for instant loading without network latency or hanging!
-  if (typeof decodeFn === "function") {
-    try {
-      raw = await decodeFn();
-    } catch (_err) {
-      raw = null;
-    }
-  }
-
-  if (!raw && slug && typeof window !== "undefined" && typeof fetch === "function" && !window.__skipGlbFetch) {
-    const candidateUrls = [`./assets/glb/${slug}.glb`, `https://www.gstatic.com/aistudio/starter-apps/pelican-campus/${slug}.glb`];
+  if (
+    slug &&
+    typeof window !== "undefined" &&
+    (window.location?.protocol === "http:" || window.location?.protocol === "https:") &&
+    !window.__forceInlineGlb &&
+    typeof fetch === "function"
+  ) {
+    const gstaticUrl = `https://www.gstatic.com/aistudio/starter-apps/pelican-campus/${slug}.glb`;
+    const candidateUrls = [`./assets/glb/${slug}.glb`, gstaticUrl];
     for (const url of candidateUrls) {
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 800);
-        const res = await fetch(url, { cache: "force-cache", signal: controller.signal });
-        clearTimeout(timeoutId);
+        const res = await fetch(url, { cache: "force-cache" });
         if (res && res.ok) {
           const fetchedBuf = await res.arrayBuffer();
-          if (fetchedBuf && fetchedBuf.byteLength >= 16) {
+          if (
+            fetchedBuf &&
+            fetchedBuf.byteLength >= 16 &&
+            new DataView(fetchedBuf).getUint32(0, true) === 0x46546c67 &&
+            !(slug === "gym_interior_v5" && fetchedBuf.byteLength === 2902288)
+          ) {
             raw = new Uint8Array(fetchedBuf);
             break;
           }
         }
-      } catch (_fetchErr) {}
+      } catch (_fetchErr) {
+        raw = null;
+      }
     }
   }
 
+  if (!raw) {
+    if (typeof decodeFn !== "function") return null;
+    try {
+      raw = await decodeFn();
+    } catch (_err) {
+      return null;
+    }
+  }
   if (!raw) return null;
 
   let arrayBuf = null;
@@ -1085,7 +1095,6 @@ export class DemoCore {
 
     // Run Zero-Float Box3 Grounding Audit (`maxFloatMm <= 0.5mm`, `59 AA` `floatMm === 0.0mm`) + Contact AO Decals!
     this.world.finalizeV5PropGrounding?.();
-    this.game?.setStaticWorldColliders?.(this.world?.getStaticWorldColliders?.());
     if (typeof window !== "undefined") {
       window.__V7_GROUNDING_AUDIT__ = this.world.v5GroundingReport || null;
     }
@@ -3209,7 +3218,6 @@ export class DemoCore {
 
     // Open-World Game Physics & Story Auto-Pilot Controller + Lyria 3.5 & Procedural Audio Engine
     this.game = new OpenWorldGameController(this.rng);
-    this.game.setStaticWorldColliders?.(this.world?.getStaticWorldColliders?.());
     if (typeof window !== "undefined") {
       this.game.bindInputListeners(window);
     }
@@ -5414,16 +5422,16 @@ diffuseColor.a *= vPuffAlpha;`
           _camDesiredPos.copy(_camDesiredLook).addScaledVector(_camFwdBasis, jumpScale);
         } else if (shotType === "shoreline_crane_finale") {
           // Shot 10 (`61.00s–72.00s` Shoreline Finale):
-          //   - `RAJKANDIYA20` monument spans `x ~ [-6.5, +4.2]` at `z = -182.5`; straddling Peacock-Strut Pelican sits at `(13.28, -176.82)`!
-          //   - In `1:1`: Pull camera slightly South-East along view ray (`~1.34x`) so 100% of `RAJKANDIYA20` AND straddling Peacock-Strut Pelican fit together!
+          //   - `GEMINI 4 CARBON` spans `x ~ [-6.5, +4.2]` at `z = -182.5`; straddling Peacock-Strut Pelican sits at `(13.28, -176.82)`!
+          //   - In `1:1`: Pull camera slightly South-East along view ray (`~1.34x`) so 100% of `GEMINI 4 CARBON` AND straddling Peacock-Strut Pelican fit together!
           //   - In `9:16`: Pull camera back South-East (`~1.62x` during finale) & center slightly toward `(7.2, 2.05, -181.5)` or pan smoothly into hero straddling Pelican + monument!
           const uFin = THREE.MathUtils.clamp(hint.worldBlend ?? 0.0, 0.0, 1.0);
           if (uFin > 0.01) {
             if (uPortrait > 0.01) {
-              // In 9:16 portrait (`2160x3840`), `RAJKANDIYA20` spans `x ~ [-9.6, +5.8]` (`z = -182.5`) and straddling Pelican is at `(13.28, -176.82)`:
+              // In 9:16 portrait (`2160x3840`), `GEMINI 4 CARBON` spans `x ~ [-9.6, +5.8]` (`z = -182.5`) and straddling Pelican is at `(13.28, -176.82)`:
               // Shoreline plaza spans `z = -161.0 .. -184.0` (North of the Corten bridge portal at `z = -160.5`, clear of Stevens Creek!).
               // Place portrait finale camera at `(17.2, 2.02, -162.2)` on the East Shoreline plaza (`0` creek/bridge obstruction, oblique ~40° angle!)
-              // with `vFOV = 86°` (`hFOV = 58°`, `~26m` wide at `23.5m` distance), looking at `(0.20, 2.02, -181.8)` so ALL letters of `RAJKANDIYA20` AND the straddling Pelican fit!
+              // with `vFOV = 86°` (`hFOV = 58°`, `~26m` wide at `23.5m` distance), looking at `(0.20, 2.02, -181.8)` so ALL 14 letters of `GEMINI 4 CARBON` AND the straddling Pelican fit!
               targetFov = THREE.MathUtils.lerp(targetFov, 86.0, uPortrait * uFin);
               const uSettlePort = THREE.MathUtils.smoothstep(seqT, 67.35, 68.95);
               const portCamX = THREE.MathUtils.lerp(18.5, 17.20, uSettlePort);

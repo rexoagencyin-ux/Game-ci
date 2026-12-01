@@ -17,11 +17,6 @@ import {
   KINETIC_PINWHEELS,
   CAMPUS_INTERSECTIONS,
   CAMPUS_BUILDING_BLOCKS,
-  HOME_BUILDINGS,
-  GRAND_FOUNTAIN_SPEC,
-  NORTH_SHORE_PIER_SPEC,
-  BOOST_ARCH_GATES,
-  CAMPUS_JOBS,
   CAMPUS_LANDMARKS,
   JUMP_RAMPS,
   LANDING_RAMPS,
@@ -257,7 +252,7 @@ const RAW_CHAPTER_WAYPOINTS = Object.freeze([
     { t: 58.40, x: 156.0, z: 7.80, vx: 0.0, vz: -5.10 },              // `tpu_13` (`(156, 7.80)`)
     { t: 61.00, x: 156.0, z: -4.55, vx: 0.0, vz: -4.45 },
   ],
-  // Chapter 5 (`61.00s – 72.00s`, `shoreline_finale`): Arched Corten Bridge -> Crisp `~4.8 m/s` (`~10.8 MPH`) Pickup of `tpu_16` @ `67.85s` -> Decoupled Whip-Skid (`67.85s–68.85s`) Facing `RAJKANDIYA20` -> Off-Saddle Straddle & Peacock-Strut Wing-Fan Finale (`68.85s–72.00s`)!
+  // Chapter 5 (`61.00s – 72.00s`, `shoreline_finale`): Arched Corten Bridge -> Crisp `~4.8 m/s` (`~10.8 MPH`) Pickup of `tpu_16` @ `67.85s` -> Decoupled Whip-Skid (`67.85s–68.85s`) Facing `GEMINI 4 CARBON` -> Off-Saddle Straddle & Peacock-Strut Wing-Fan Finale (`68.85s–72.00s`)!
   (() => {
     const brLen = Math.hypot(-34.0, -72.0); // 79.6241m
     const ux = -34.0 / brLen; // -0.427006
@@ -393,7 +388,7 @@ export const DIRECTOR_SHOT_TABLE = Object.freeze([
     look: { right: 0.10, up: 0.78, forward: -0.75 },
     label: "",
   },
-  // 10. `61.00s – 72.00s`: Arched Corten Bridge -> Uncropped Golden-Hour `RAJKANDIYA20` Shoreline Finale (`38° -> 40.5° FOV`)!
+  // 10. `61.00s – 72.00s`: Arched Corten Bridge -> Uncropped Golden-Hour `GEMINI 4 CARBON` Shoreline Finale (`38° -> 40.5° FOV`)!
   {
     shotId: "shot_10_corten_shoreline_sunset",
     tStart: 61.00,
@@ -1031,7 +1026,7 @@ export function evaluateDirectorHint(seqT, jumpHeightMOverride = null) {
         ? lerp(0.72, 0.18, uOrbitApex)
         : lerp(0.18, 1.45, uSweepChase);
   } else if (cur.shotType === "shoreline_crane_finale") {
-    // Shot 10 (`61.00s – 72.00s`): Arched Corten Bridge -> Uncropped Golden-Hour `RAJKANDIYA20` + GBike Whip-Skid & Peacock-Fan Shoreline Finale (`42.6° FOV`)!
+    // Shot 10 (`61.00s – 72.00s`): Arched Corten Bridge -> Uncropped Golden-Hour `GEMINI 4 CARBON` + GBike Whip-Skid & Peacock-Fan Shoreline Finale (`42.6° FOV`)!
     const s10 = evaluateShot10FinaleCamera(t);
     fov = s10.fov;
     worldBlend = s10.uFinale;
@@ -2047,7 +2042,7 @@ function deflectCircleFromAABB(x, z, vx, vz, radius, minX, maxX, minZ, maxZ) {
   const distSq = dx * dx + dz * dz;
 
   if (distSq >= radius * radius) {
-    return { x, z, vx, vz, hit: false, nx: 0.0, nz: 0.0 };
+    return { x, z, vx, vz, hit: false };
   }
 
   let nx = 0.0;
@@ -2094,318 +2089,83 @@ function deflectCircleFromAABB(x, z, vx, vz, radius, minX, maxX, minZ, maxZ) {
 }
 
 /**
- * Circle vs. Oriented Bounding Box (OBB) collision resolution matching `rotation.y = -yaw`
- * (`local +X -> (cos(yaw), sin(yaw))`, `local +Z -> (-sin(yaw), cos(yaw))`).
+ * Resolves all static open-world boundaries (Buildings, Gradient Canopy side piers, Bay View Pond,
+ * Stevens Creek water outside the bridge deck, and World Bounds) with zero-trap tangential sliding.
  */
-function deflectCircleFromOBB(x, z, vx, vz, radius, cx, cz, yaw, hx, hz) {
-  const cosY = Math.cos(yaw || 0.0);
-  const sinY = Math.sin(yaw || 0.0);
-  const relX = x - cx;
-  const relZ = z - cz;
-  const lx = relX * cosY + relZ * sinY;
-  const lz = -relX * sinY + relZ * cosY;
-
-  const clx = Math.max(-hx, Math.min(hx, lx));
-  const clz = Math.max(-hz, Math.min(hz, lz));
-  const dlx = lx - clx;
-  const dlz = lz - clz;
-  const distSq = dlx * dlx + dlz * dlz;
-
-  if (distSq >= radius * radius) {
-    return { x, z, vx, vz, hit: false, nx: 0.0, nz: 0.0 };
-  }
-
-  let nlx = 0.0;
-  let nlz = 0.0;
-  let outLx = lx;
-  let outLz = lz;
-
-  if (distSq > 1e-8) {
-    const dist = Math.sqrt(distSq);
-    nlx = dlx / dist;
-    nlz = dlz / dist;
-    outLx = clx + nlx * radius;
-    outLz = clz + nlz * radius;
-  } else {
-    const penLeft = lx + hx;
-    const penRight = hx - lx;
-    const penBack = lz + hz;
-    const penFront = hz - lz;
-    const minPen = Math.min(penLeft, penRight, penBack, penFront);
-    if (minPen === penLeft) {
-      nlx = -1.0;
-      outLx = -hx - radius;
-    } else if (minPen === penRight) {
-      nlx = 1.0;
-      outLx = hx + radius;
-    } else if (minPen === penBack) {
-      nlz = -1.0;
-      outLz = -hz - radius;
-    } else {
-      nlz = 1.0;
-      outLz = hz + radius;
-    }
-  }
-
-  const nx = nlx * cosY - nlz * sinY;
-  const nz = nlx * sinY + nlz * cosY;
-  const outX = cx + outLx * cosY - outLz * sinY;
-  const outZ = cz + outLx * sinY + outLz * cosY;
-
-  const vn = vx * nx + vz * nz;
-  let outVx = vx;
-  let outVz = vz;
-  if (vn < 0.0) {
-    outVx -= vn * nx;
-    outVz -= vn * nz;
-  }
-  return { x: outX, z: outZ, vx: outVx, vz: outVz, hit: true, nx, nz };
-}
-
-/**
- * Resolves all static open-world boundaries (Buildings, Homes, Fountain, Pier, Boost Gates, Trees/Props,
- * Gradient Canopy side piers, Bay View Pond, Stevens Creek water outside bridges/pier, and World Bounds).
- */
-export function resolveOpenWorldCollisions(
-  x,
-  z,
-  vx,
-  vz,
-  glassShattered = true,
-  extraColliders = null,
-  jumpHeightM = 0.0
-) {
+export function resolveOpenWorldCollisions(x, z, vx, vz, glassShattered = true) {
   let px = x;
   let pz = z;
   let pvx = vx;
   let pvz = vz;
   let collided = false;
   let brokeGlass = false;
-  let hitNx = 0.0;
-  let hitNz = 0.0;
 
   const r = PLAYER_COLLISION_RADIUS_M;
 
-  if (extraColliders) {
-    const circles = extraColliders.circles || [];
-    for (let i = 0; i < circles.length; i++) {
-      const c = circles[i];
-      if (c.minClearY !== undefined && jumpHeightM > c.minClearY) continue;
-      const minRad = (c.r || 0.4) + r;
-      const dxC = px - c.x;
-      const dzC = pz - c.z;
-      const dSq = dxC * dxC + dzC * dzC;
-      if (dSq < minRad * minRad) {
-        const dC = Math.sqrt(dSq);
-        const nx = dC > 1e-5 ? dxC / dC : 1.0;
-        const nz = dC > 1e-5 ? dzC / dC : 0.0;
-        px = c.x + nx * minRad;
-        pz = c.z + nz * minRad;
-        const vn = pvx * nx + pvz * nz;
-        if (vn < 0.0) {
-          pvx -= vn * nx;
-          pvz -= vn * nz;
-        }
-        hitNx = nx;
-        hitNz = nz;
-        collided = true;
-      }
+  // 1. Campus Building Blocks (`CAMPUS_BUILDING_BLOCKS` — skipping open-air drive-under `solar_carport`!)
+  for (let i = 0; i < CAMPUS_BUILDING_BLOCKS.length; i++) {
+    const b = CAMPUS_BUILDING_BLOCKS[i];
+    if (b.style === "solar_carport") continue;
+    const halfWx = b.wx * 0.5;
+    const halfWz = b.wz * 0.5;
+    const res = deflectCircleFromAABB(
+      px,
+      pz,
+      pvx,
+      pvz,
+      r,
+      b.cx - halfWx,
+      b.cx + halfWx,
+      b.cz - halfWz,
+      b.cz + halfWz
+    );
+    if (res.hit) {
+      px = res.x;
+      pz = res.z;
+      pvx = res.vx;
+      pvz = res.vz;
+      collided = true;
     }
+  }
 
-    const boxes = extraColliders.boxes || [];
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      if (b.minClearY !== undefined && jumpHeightM > b.minClearY) continue;
-      const res = deflectCircleFromAABB(px, pz, pvx, pvz, r, b.minX, b.maxX, b.minZ, b.maxZ);
-      if (res.hit) {
-        px = res.x;
-        pz = res.z;
-        pvx = res.vx;
-        pvz = res.vz;
-        hitNx = res.nx;
-        hitNz = res.nz;
-        collided = true;
+  // 1B. Monument Plinth Circle Colliders (Bronze Stan T-Rex `(-118, -50, R=4.55m)` & Android Bugdroid `(-118, 96, R=2.45m)`)
+  const plinths = [
+    { cx: -118.0, cz: -50.0, rad: 4.55 + r },
+    { cx: -118.0, cz: 96.0, rad: 2.45 + r },
+  ];
+  for (let i = 0; i < plinths.length; i++) {
+    const pl = plinths[i];
+    const dxP = px - pl.cx;
+    const dzP = pz - pl.cz;
+    const dP = Math.hypot(dxP, dzP);
+    if (dP < pl.rad) {
+      const nx = dP > 1e-5 ? dxP / dP : 1.0;
+      const nz = dP > 1e-5 ? dzP / dP : 0.0;
+      px = pl.cx + nx * pl.rad;
+      pz = pl.cz + nz * pl.rad;
+      const vn = pvx * nx + pvz * nz;
+      if (vn < 0.0) {
+        pvx -= vn * nx;
+        pvz -= vn * nz;
       }
+      collided = true;
     }
+  }
 
-    const obbs = extraColliders.obbs || [];
-    for (let i = 0; i < obbs.length; i++) {
-      const o = obbs[i];
-      if (o.minClearY !== undefined && jumpHeightM > o.minClearY) continue;
-      const res = deflectCircleFromOBB(px, pz, pvx, pvz, r, o.x, o.z, o.yaw, o.hx, o.hz);
-      if (res.hit) {
-        px = res.x;
-        pz = res.z;
-        pvx = res.vx;
-        pvz = res.vz;
-        hitNx = res.nx;
-        hitNz = res.nz;
-        collided = true;
-      }
-    }
-  } else {
-    // Baseline deterministic static colliders when world meshes are not yet attached
-    for (let i = 0; i < CAMPUS_BUILDING_BLOCKS.length; i++) {
-      const b = CAMPUS_BUILDING_BLOCKS[i];
-      if (b.style === "solar_carport") continue;
-      const halfWx = b.wx * 0.5;
-      const halfWz = b.wz * 0.5;
-      const res = deflectCircleFromAABB(
-        px,
-        pz,
-        pvx,
-        pvz,
-        r,
-        b.cx - halfWx,
-        b.cx + halfWx,
-        b.cz - halfWz,
-        b.cz + halfWz
-      );
-      if (res.hit) {
-        px = res.x;
-        pz = res.z;
-        pvx = res.vx;
-        pvz = res.vz;
-        hitNx = res.nx;
-        hitNz = res.nz;
-        collided = true;
-      }
-    }
-
-    // Home Village houses & Pelican hero garage
-    for (let i = 0; i < HOME_BUILDINGS.length; i++) {
-      const hb = HOME_BUILDINGS[i];
-      const res = deflectCircleFromAABB(
-        px,
-        pz,
-        pvx,
-        pvz,
-        r,
-        hb.cx - hb.wx * 0.5,
-        hb.cx + hb.wx * 0.5,
-        hb.cz - hb.wz * 0.5,
-        hb.cz + hb.wz * 0.5
-      );
-      if (res.hit) {
-        px = res.x;
-        pz = res.z;
-        pvx = res.vx;
-        pvz = res.vz;
-        hitNx = res.nx;
-        hitNz = res.nz;
-        collided = true;
-      }
-      if (hb.isHeroHome && hb.garageCx !== undefined) {
-        const gRes = deflectCircleFromAABB(
-          px,
-          pz,
-          pvx,
-          pvz,
-          r,
-          hb.garageCx - hb.garageWx * 0.5,
-          hb.garageCx + hb.garageWx * 0.5,
-          hb.garageCz - hb.garageWz * 0.5,
-          hb.garageCz + hb.garageWz * 0.5
-        );
-        if (gRes.hit) {
-          px = gRes.x;
-          pz = gRes.z;
-          pvx = gRes.vx;
-          pvz = gRes.vz;
-          hitNx = gRes.nx;
-          hitNz = gRes.nz;
-          collided = true;
-        }
-      }
-    }
-
-    // Monument plinths + Grand Fountain + North Shore Pier tower/rails + Boost Gate pillars + Pinwheels
-    const staticCircles = [
-      { cx: -118.0, cz: -50.0, rad: 4.55 + r },
-      { cx: -118.0, cz: 96.0, rad: 2.45 + r },
-      { cx: GRAND_FOUNTAIN_SPEC.x, cz: GRAND_FOUNTAIN_SPEC.z, rad: GRAND_FOUNTAIN_SPEC.basinRadiusM + 0.15 + r },
-    ];
-    for (const cxOff of [-1.85, 1.85]) {
-      for (const czOff of [-1.85, 1.85]) {
-        staticCircles.push({
-          cx: NORTH_SHORE_PIER_SPEC.towerX + cxOff,
-          cz: NORTH_SHORE_PIER_SPEC.towerZ + czOff,
-          rad: 0.34 + r,
-        });
-      }
-    }
-    for (let i = 0; i < BOOST_ARCH_GATES.length; i++) {
-      const gate = BOOST_ARCH_GATES[i];
-      const halfSpan = gate.spanM * 0.5;
-      const cosY = Math.cos(gate.yaw || 0.0);
-      const sinY = Math.sin(gate.yaw || 0.0);
-      for (const side of [-1, 1]) {
-        const lx = side * halfSpan;
-        staticCircles.push({
-          cx: gate.x + lx * cosY,
-          cz: gate.z - lx * sinY,
-          rad: 0.52 + r,
-        });
-      }
-    }
-    for (let i = 0; i < KINETIC_PINWHEELS.length; i++) {
-      staticCircles.push({ cx: KINETIC_PINWHEELS[i].x, cz: KINETIC_PINWHEELS[i].z, rad: 0.28 + r });
-    }
-    for (let i = 0; i < staticCircles.length; i++) {
-      const pl = staticCircles[i];
-      const dxP = px - pl.cx;
-      const dzP = pz - pl.cz;
-      const dP = Math.hypot(dxP, dzP);
-      if (dP < pl.rad) {
-        const nx = dP > 1e-5 ? dxP / dP : 1.0;
-        const nz = dP > 1e-5 ? dzP / dP : 0.0;
-        px = pl.cx + nx * pl.rad;
-        pz = pl.cz + nz * pl.rad;
-        const vn = pvx * nx + pvz * nz;
-        if (vn < 0.0) {
-          pvx -= vn * nx;
-          pvz -= vn * nz;
-        }
-        hitNx = nx;
-        hitNz = nz;
-        collided = true;
-      }
-    }
-
-    // North Shore Pier guardrails, Gradient Canopy Gym piers, and Shoreline Monument/Bowl
-    const baselineBoxes = [
-      { minX: -28.0, maxX: -2.45, minZ: 129.8, maxZ: 154.0 },
-      { minX: 2.45, maxX: 28.0, minZ: 129.8, maxZ: 154.0 },
-      { minX: -28.0, maxX: 28.0, minZ: 151.8, maxZ: 158.0 },
-      { minX: NORTH_SHORE_PIER_SPEC.x - 4.05, maxX: NORTH_SHORE_PIER_SPEC.x - 3.35, minZ: -104.5, maxZ: -84.0 },
-      { minX: NORTH_SHORE_PIER_SPEC.x + 3.35, maxX: NORTH_SHORE_PIER_SPEC.x + 4.05, minZ: -104.5, maxZ: -84.0 },
-      { minX: NORTH_SHORE_PIER_SPEC.x - 3.9, maxX: NORTH_SHORE_PIER_SPEC.x + 3.9, minZ: -104.7, maxZ: -104.0 },
-      { minX: 11.2, maxX: 24.8, minZ: -201.0, maxZ: -198.2 },
-      { minX: -12.0, maxX: 38.0, minZ: -219.0, maxZ: -204.0 },
-    ];
-    for (let i = 0; i < baselineBoxes.length; i++) {
-      const w = baselineBoxes[i];
-      const res = deflectCircleFromAABB(px, pz, pvx, pvz, r, w.minX, w.maxX, w.minZ, w.maxZ);
-      if (res.hit) {
-        px = res.x;
-        pz = res.z;
-        pvx = res.vx;
-        pvz = res.vz;
-        hitNx = res.nx;
-        hitNz = res.nz;
-        collided = true;
-      }
-    }
-
-    // Shoreline RAJKANDIYA20 Monument OBB
-    const monRes = deflectCircleFromOBB(px, pz, pvx, pvz, r, -1.2, -182.5, -0.20, 6.9, 1.05);
-    if (monRes.hit) {
-      px = monRes.x;
-      pz = monRes.z;
-      pvx = monRes.vx;
-      pvz = monRes.vz;
-      hitNx = monRes.nx;
-      hitNz = monRes.nz;
+  // 2. Gradient Canopy Gym Side Piers & South Back Wall (keeping central `x in [-2.35, +2.35]` corridor open!)
+  const canopyWalls = [
+    { minX: -28.0, maxX: -2.35 - r * 0.1, minZ: 129.8, maxZ: 154.0 }, // West gym pier
+    { minX: 2.35 + r * 0.1, maxX: 28.0, minZ: 129.8, maxZ: 154.0 },   // East gym pier
+    { minX: -28.0, maxX: 28.0, minZ: 151.8, maxZ: 158.0 },            // South back wall
+  ];
+  for (let i = 0; i < canopyWalls.length; i++) {
+    const w = canopyWalls[i];
+    const res = deflectCircleFromAABB(px, pz, pvx, pvz, r, w.minX, w.maxX, w.minZ, w.maxZ);
+    if (res.hit) {
+      px = res.x;
+      pz = res.z;
+      pvx = res.vx;
+      pvz = res.vz;
       collided = true;
     }
   }
@@ -2423,21 +2183,15 @@ export function resolveOpenWorldCollisions(
       pz = res.z;
       pvx = res.vx;
       pvz = res.vz;
-      hitNx = res.nx;
-      hitNz = res.nz;
       collided = true;
     }
   }
 
-  // 4. Stevens Creek Tidal Channel (`z in [-151.0, -95.2]`) outside `stevens_creek_bridge` & `north_shore_pier`
+  // 4. Stevens Creek Tidal Channel (`z in [-151.0, -95.2]`) outside `stevens_creek_bridge` deck
   if (pz < -93.0 && pz > -154.0) {
     const br = getStevensCreekBridgeParam(px, pz);
     const maxSafeDeck = 2.65;
-    const onNorthShorePier =
-      Math.abs(px - NORTH_SHORE_PIER_SPEC.x) <= 3.7 && pz >= -104.8 && pz <= -84.0;
-    if (onNorthShorePier) {
-      // Player is riding safely on the wooden North Shore Observation Pier deck!
-    } else if (br.uRaw > -0.04 && br.uRaw < 1.04 && br.dPerp < 6.2) {
+    if (br.uRaw > -0.04 && br.uRaw < 1.04 && br.dPerp < 6.2) {
       // On or right next to the bridge: keep cleanly inside the Corten Warren truss guardrails
       if (br.dPerp > maxSafeDeck && pz < -94.0 && pz > -152.5) {
         const cx = 52.0 + br.uClamped * -34.0;
@@ -2454,24 +2208,18 @@ export function resolveOpenWorldCollisions(
           pvx -= vn * nx;
           pvz -= vn * nz;
         }
-        hitNx = nx;
-        hitNz = nz;
         collided = true;
       }
     } else if (pz < -95.2 && pz > -151.0) {
-      // Approaching Stevens Creek water away from the bridge/pier mouth: slide along South or North creek bank
+      // Approaching Stevens Creek water away from the bridge mouth: slide along South or North creek bank
       const distSouth = Math.abs(pz - -95.2);
       const distNorth = Math.abs(pz - -151.0);
       if (distSouth <= distNorth) {
         pz = -95.2;
         if (pvz < 0.0) pvz = 0.0;
-        hitNx = 0.0;
-        hitNz = 1.0;
       } else {
         pz = -151.0;
         if (pvz > 0.0) pvz = 0.0;
-        hitNx = 0.0;
-        hitNz = -1.0;
       }
       collided = true;
     }
@@ -2482,31 +2230,23 @@ export function resolveOpenWorldCollisions(
   if (px < WORLD_BOUNDS.minX + margin) {
     px = WORLD_BOUNDS.minX + margin;
     if (pvx < 0) pvx = 0;
-    hitNx = 1.0;
-    hitNz = 0.0;
     collided = true;
   } else if (px > WORLD_BOUNDS.maxX - margin) {
     px = WORLD_BOUNDS.maxX - margin;
     if (pvx > 0) pvx = 0;
-    hitNx = -1.0;
-    hitNz = 0.0;
     collided = true;
   }
   if (pz < WORLD_BOUNDS.minZ + margin) {
     pz = WORLD_BOUNDS.minZ + margin;
     if (pvz < 0) pvz = 0;
-    hitNx = 0.0;
-    hitNz = 1.0;
     collided = true;
   } else if (pz > WORLD_BOUNDS.maxZ - margin) {
     pz = WORLD_BOUNDS.maxZ - margin;
     if (pvz > 0) pvz = 0;
-    hitNx = 0.0;
-    hitNz = -1.0;
     collided = true;
   }
 
-  return { x: px, z: pz, vx: pvx, vz: pvz, collided, brokeGlass, hitNx, hitNz };
+  return { x: px, z: pz, vx: pvx, vz: pvz, collided, brokeGlass };
 }
 
 /**
@@ -2517,13 +2257,6 @@ function resolveDistrictNameAt(x, z, inGym = false) {
   if (z < -152.0) return "Shoreline Amphitheatre";
   const br = getStevensCreekBridgeParam(x, z);
   if (br.onDeck) return "Stevens Creek Corten Bridge";
-  if (x >= 60.0 && z >= 122.0) return "Pelican Home Village";
-  if (Math.hypot(x - GRAND_FOUNTAIN_SPEC.x, z - GRAND_FOUNTAIN_SPEC.z) <= 22.0) {
-    return "Grand Fountain Plaza";
-  }
-  if (Math.hypot(x - NORTH_SHORE_PIER_SPEC.x, z - NORTH_SHORE_PIER_SPEC.z) <= 18.0) {
-    return "North Shore Observation Pier";
-  }
   let bestTitle = CAMPUS_LANDMARKS[0].title;
   let bestDistSq = Infinity;
   for (let i = 0; i < CAMPUS_LANDMARKS.length; i++) {
@@ -2640,8 +2373,6 @@ export class OpenWorldGameController {
     this._boostCooldownByPad = Object.create(null);
     this._lastRampLaunchId = "";
     this._rampLaunchCooldown = 0.0;
-    this._staticColliders = null;
-    this._lastCollisionSoundTime = -10.0;
 
     // Autonomous Waymo Gen 6 fleet state (`5` vehicles on C^2 US right-hand-traffic closed asphalt loops)
     this.waymos = WAYMO_LOOP_SPECS.map((spec) => {
@@ -2708,10 +2439,6 @@ export class OpenWorldGameController {
 
     this._bindContractBusListeners();
     this.resetToState(state.currentState || "play_all", 0.0);
-  }
-
-  setStaticWorldColliders(colliders) {
-    this._staticColliders = colliders || null;
   }
 
   _initFlamingos(count = 54) {
@@ -4283,28 +4010,6 @@ export class OpenWorldGameController {
         }
       }
     }
-
-    // Check `BOOST_ARCH_GATES` (`RAJKANDIYA20` Turbo Boost Arch Gates)
-    for (let i = 0; i < BOOST_ARCH_GATES.length; i++) {
-      const gate = BOOST_ARCH_GATES[i];
-      const d = Math.hypot(px - gate.x, pz - gate.z);
-      if (d <= (gate.radiusM || 3.8)) {
-        const lastTrig = this._boostCooldownByPad[gate.id] ?? -99.0;
-        if (simTimeSec - lastTrig >= 5.0) {
-          this._boostCooldownByPad[gate.id] = simTimeSec;
-          this._activeBoostTotalSec = 3.6;
-          if (silentSeek) {
-            state.boostRemainingSec = Math.max(state.boostRemainingSec, 3.6);
-          } else {
-            dispatchAction(DEMO_ACTIONS.TRIGGER_BOOST, {
-              padId: gate.id,
-              label: gate.label,
-              durationSec: 3.6,
-            });
-          }
-        }
-      }
-    }
   }
 
   /**
@@ -4635,16 +4340,8 @@ export class OpenWorldGameController {
       const rawX = this.x + vx * subH;
       const rawZ = this.z + vz * subH;
 
-      // Resolve static world walls, buildings, homes, trees, props, pond & creek
-      const col = resolveOpenWorldCollisions(
-        rawX,
-        rawZ,
-        vx,
-        vz,
-        state.glassShattered,
-        this._staticColliders,
-        this.jumpHeightM
-      );
+      // Resolve static world walls, buildings, pond & creek
+      const col = resolveOpenWorldCollisions(rawX, rawZ, vx, vz, state.glassShattered);
       let nextX = col.x;
       let nextZ = col.z;
       vx = col.vx;
@@ -4659,45 +4356,23 @@ export class OpenWorldGameController {
         dispatchAction(DEMO_ACTIONS.GLASS_SHATTERED, {});
       }
 
-      // Oriented Bounding Box (OBB) collision against all moving Campus Traffic vehicles
-      let hitVehicle = false;
-      let hitNx = col.hitNx || 0.0;
-      let hitNz = col.hitNz || 0.0;
+      // Soft deflection against autonomous Waymo / Shuttle bumpers
       for (let wIdx = 0; wIdx < this.waymos.length; wIdx++) {
         const w = this.waymos[wIdx];
-        const vType = w.vehicleType || w.type;
-        const hx =
-          vType === "campus_bus" || vType === "shuttle"
-            ? 1.18
-            : vType === "delivery_van"
-              ? 1.10
-              : 1.04;
-        const hz =
-          vType === "campus_bus" || vType === "shuttle"
-            ? 3.10
-            : vType === "delivery_van"
-              ? 2.80
-              : 2.50;
-        const wRes = deflectCircleFromOBB(
-          nextX,
-          nextZ,
-          vx,
-          vz,
-          PLAYER_COLLISION_RADIUS_M,
-          w.x,
-          w.z,
-          w.yaw || 0.0,
-          hx,
-          hz
-        );
-        if (wRes.hit) {
-          nextX = wRes.x;
-          nextZ = wRes.z;
-          vx = wRes.vx;
-          vz = wRes.vz;
-          hitNx = wRes.nx;
-          hitNz = wRes.nz;
-          hitVehicle = true;
+        const minSep = w.vehicleType === "shuttle" ? 2.85 : 2.25;
+        const dxW = nextX - w.x;
+        const dzW = nextZ - w.z;
+        const dW = Math.hypot(dxW, dzW);
+        if (dW < minSep && dW > 1e-4) {
+          const nx = dxW / dW;
+          const nz = dzW / dW;
+          nextX = w.x + nx * minSep;
+          nextZ = w.z + nz * minSep;
+          const vn = vx * nx + vz * nz;
+          if (vn < 0.0) {
+            vx -= vn * nx;
+            vz -= vn * nz;
+          }
         }
       }
 
@@ -4706,31 +4381,15 @@ export class OpenWorldGameController {
       this.x = nextX;
       this.z = nextZ;
 
-      const anyHit = col.collided || hitVehicle;
-      if (anyHit && !col.brokeGlass) {
-        const impactSpeed = Math.abs(this.speedMps);
-        const frontalDot = -(fwdX * hitNx + fwdZ * hitNz);
-        if (frontalDot > 0.35) {
-          // Head-on / direct impact: come to an immediate dead stop
-          this.speedMps = 0.0;
-        } else {
-          // Glancing scrape: sharply damp speed and steer gently along tangent
-          const slidSpeed = Math.hypot(vx, vz) * 0.25;
-          this.speedMps = this.speedMps >= 0 ? slidSpeed : -slidSpeed;
-          if (slidSpeed > 0.6 && this.speedMps > 0) {
-            const slideYaw = Math.atan2(vx, -vz);
-            this.headingYaw = wrapAngleSigned(
-              this.headingYaw + wrapAngleSigned(slideYaw - this.headingYaw) * 0.25
-            );
-          }
-        }
-        if (impactSpeed > 0.8) {
-          this.cameraTrauma = Math.max(this.cameraTrauma, clamp(impactSpeed * 0.04, 0.08, 0.38));
-          this.bikeDyn.suspVel += 0.04;
-          if (state.elapsedTime - this._lastCollisionSoundTime >= 0.35) {
-            this._lastCollisionSoundTime = state.elapsedTime;
-            bus.emit(DEMO_EVENTS.COLLISION_HIT, { impactSpeed, x: this.x, z: this.z });
-          }
+      if (col.collided && Math.abs(this.speedMps) > 0.5) {
+        // Gently align heading along slid tangent velocity so bike never snags against building walls
+        const slidSpeed = Math.hypot(vx, vz);
+        this.speedMps = this.speedMps >= 0 ? slidSpeed : -slidSpeed;
+        if (slidSpeed > 0.6 && this.speedMps > 0) {
+          const slideYaw = Math.atan2(vx, -vz);
+          this.headingYaw = wrapAngleSigned(
+            this.headingYaw + wrapAngleSigned(slideYaw - this.headingYaw) * 0.35
+          );
         }
       }
 
@@ -4946,67 +4605,6 @@ export class OpenWorldGameController {
     if (seg) {
       seg.distanceM += totalDs;
       seg.coveredSec = Math.min(seg.durationSec, seg.coveredSec + physDt);
-    }
-
-    this._stepJobsFixed(dt);
-  }
-
-  _stepJobsFixed(dt) {
-    if (!state.jobs || !state.jobs.activeJobId) return;
-    const job = CAMPUS_JOBS.find((j) => j.id === state.jobs.activeJobId);
-    if (!job) return;
-
-    if (state.jobs.timeRemainingSec >= 0) {
-      state.jobs.timeRemainingSec = Math.max(0.0, state.jobs.timeRemainingSec - dt);
-      if (state.jobs.timeRemainingSec <= 0.0) {
-        state.jobs.lastFailedTitle = job.title;
-        state.jobs.lastFailedAtSec = state.elapsedTime;
-        state.jobs.activeJobId = null;
-        state.jobs.activeJobTitle = "";
-        state.jobs.stepIndex = 0;
-        state.jobs.totalSteps = 0;
-        state.jobs.timeRemainingSec = -1;
-        state.jobs.targetX = null;
-        state.jobs.targetZ = null;
-        state.jobs.targetLabel = "";
-        bus.emit(DEMO_EVENTS.JOB_UPDATED, { jobs: state.jobs, failed: true });
-        return;
-      }
-    }
-
-    if (!Number.isFinite(state.jobs.targetX) || !Number.isFinite(state.jobs.targetZ)) return;
-    const dist = Math.hypot(this.x - state.jobs.targetX, this.z - state.jobs.targetZ);
-    if (dist <= (state.jobs.targetRadiusM || 6.5)) {
-      const nextStepIdx = (state.jobs.stepIndex | 0) + 1;
-      if (nextStepIdx < job.steps.length) {
-        const nextStep = job.steps[nextStepIdx];
-        state.jobs.stepIndex = nextStepIdx;
-        state.jobs.targetX = nextStep.x;
-        state.jobs.targetZ = nextStep.z;
-        state.jobs.targetRadiusM = nextStep.radiusM ?? 6.5;
-        state.jobs.targetLabel = nextStep.label;
-        this._triggerBeakClap("standard", state.elapsedTime);
-        bus.emit(DEMO_EVENTS.JOB_UPDATED, { jobs: state.jobs, stepAdvanced: true });
-      } else {
-        state.jobs.xp = (state.jobs.xp | 0) + (job.xpReward | 0);
-        state.jobs.completedCount = (state.jobs.completedCount | 0) + 1;
-        if (!state.jobs.completedIds.includes(job.id)) {
-          state.jobs.completedIds.push(job.id);
-        }
-        state.jobs.lastCompletedTitle = job.title;
-        state.jobs.lastCompletedAtSec = state.elapsedTime;
-        state.jobs.activeJobId = null;
-        state.jobs.activeJobTitle = "";
-        state.jobs.stepIndex = 0;
-        state.jobs.totalSteps = 0;
-        state.jobs.timeRemainingSec = -1;
-        state.jobs.targetX = null;
-        state.jobs.targetZ = null;
-        state.jobs.targetLabel = "";
-        this._triggerBeakClap("cluster", state.elapsedTime);
-        bus.emit(DEMO_EVENTS.JOB_UPDATED, { jobs: state.jobs, completed: true, job });
-        bus.emit(DEMO_EVENTS.JOB_COMPLETED, { job, xp: state.jobs.xp });
-      }
     }
   }
 

@@ -8,7 +8,6 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "prebuild": "([ -d node_modules/.bin ] || bun install || npm install) && node tools/download-assets.mjs",
     "build": "vite build",
-    "start": "vite preview --port=3000 --host=0.0.0.0",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "prelint": "[ -d node_modules/.bin ] || bun install || npm install",
     "lint": "tsc --noEmit"
