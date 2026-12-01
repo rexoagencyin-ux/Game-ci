@@ -72,6 +72,11 @@ jobs:
           sed -i 's#android:name=".MainActivity"#android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"#' "$MANIFEST"
           echo "--- MainActivity orientation after patch ---"
           grep -n "MainActivity\|screenOrientation" "$MANIFEST"
+          # Immersive fullscreen (hide status bar) + draw edge-to-edge into the display cutout/notch
+          STYLES=android/app/src/main/res/values/styles.xml
+          sed -i '/name="AppTheme.NoActionBar"/a\        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>' "$STYLES"
+          echo "--- styles.xml after fullscreen patch ---"
+          cat "$STYLES"
           npx cap sync android
 
       - name: Build debug APK

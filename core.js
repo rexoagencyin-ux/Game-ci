@@ -646,6 +646,23 @@ export class DemoCore {
     this._usingSunsetEnv = false;
     this._assetsFinalized = false;
     this.isReady = false;
+    // Failsafe: the heavy Stage-3 shader/shadow pre-warm can stall or throw on some mobile/WebView
+    // GPUs. Since every live draw is gated on `_assetsFinalized`, that would leave the canvas black
+    // forever (with a working HUD). Guarantee the scene becomes drawable after a short grace period.
+    this._assetsFinalizeFailsafeId = null;
+    if (typeof window !== "undefined") {
+      const nativeTimer = window.__nativeSetTimeout || window.setTimeout;
+      this._assetsFinalizeFailsafeId = nativeTimer(() => {
+        if (!this._assetsFinalized) {
+          this._assetsFinalized = true;
+          try {
+            if (this.renderer && this.scene && this.camera) {
+              this.renderer.render(this.scene, this.camera);
+            }
+          } catch (_failsafeErr) {}
+        }
+      }, 4500);
+    }
     this._camAvoidCurrent = new THREE.Vector3();
     this._camAvoidActive = false;
     this._swShadowStateObj = {
@@ -1780,6 +1797,10 @@ export class DemoCore {
     }
 
     this._assetsFinalized = true;
+    if (this._assetsFinalizeFailsafeId) {
+      try { clearTimeout(this._assetsFinalizeFailsafeId); } catch (_) {}
+      this._assetsFinalizeFailsafeId = null;
+    }
     this.isReady = true;
     this.preloadTelemetry.completed = true;
     this._reportPreload(100, STAGE_4_LABEL);
